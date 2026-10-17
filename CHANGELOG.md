@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.4 — 2026-10-17
+
+- Ridgun (`.rg`, `build.rg`) is a kit language: the skill `implement-code-ridgun` (grammar, guards instead of if/else, ADTs and records, mixfix `op ::`, parallel `where` DAGs and pipes, tensors, channels with affine moves, regions, the built-in functions, and the verification with `stable format`, `check`, `test`, `built`) and the scoped instruction `aix/languages/ridgun`, opt-in like the other languages (`aix instructions enable aix/languages/ridgun`). Both imported from the Ridgun project's own layer, where they were written; the toolchain is `stable` and `ridgunc` on the PATH, so no path to a binary is written. 74 skills. Skills and instructions only: the `aix code` tools do not read `.rg` files.
+
 ## 2.23.3 — 2026-10-13
 
 - `aix code tests --priority` gave two methods of one name in one file the same complexity, the larger: in ripgrep's `parse.rs`, `Parser.new` (cognitive 12) and `FlagMap.new` (3) both scored 12, so `FlagMap.new` led the list at 1 320 instead of 330. In ripgrep 1 161 of 2 548 functions share their name with another in their file (`new`, `default`, `build`). The call graph now records the line where each JS/TS, Rust and Java body opens, and a method takes the complexity of the function that starts there; all 1 177 such methods on four extended projects matched on the same line. Audited at the same time against brute force: the call-path counts agree on every function of five projects (about 4 000), loops included.

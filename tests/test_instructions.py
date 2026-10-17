@@ -34,6 +34,17 @@ class Instructions(unittest.TestCase):
         self.assertFalse(gh.exists() or cur.exists())
         assert_healthy(self, self.project, self.home)
 
+    def test_ridgun_is_a_kit_language_with_its_skill(self):
+        """Ridgun (.rg): the scoped instruction, opt-in like every kit language, and the skill it sends the agent to."""
+        self.assertIn("optional (off)", next(l for l in project_cmd(self.project, self.home, "instructions").stdout.splitlines() if "aix/languages/ridgun" in l))
+        project_cmd(self.project, self.home, "instructions", "enable", "aix/languages/ridgun")
+        agents = (self.project / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("`aix/languages/ridgun` (when touching **/*.rg, build.rg)", agents)
+        skill = (self.project / ".claude" / "skills" / "implement-code-ridgun" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("stable check", skill)
+        self.assertNotIn("./target/stable", skill, "stable and ridgunc are on the PATH")
+        assert_healthy(self, self.project, self.home)
+
     def test_disabling_a_block_removes_its_agents_section(self):
         project_cmd(self.project, self.home, "instructions", "disable", "aix/agents/output")
         self.assertNotIn("\n## Output", (self.project / "AGENTS.md").read_text(encoding="utf-8"))
