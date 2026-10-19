@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.5 — 2026-10-19
+
+- Ridgun's skill `implement-code-ridgun` and instruction `aix/languages/ridgun` updated to the new language specification: single-letter type variables (`A`..`Z`, also in ADTs: `Option A`), optional `fn ::` and `op ::` prefixes, `type` and `with` as contextual keywords, indented multi-line blocks after a guard's `=` (the old rule forbade them), immutable record updates (`spec with color: True, width: 120`), `\{` and `\}` as brace escapes in interpolated strings, and `ridgunc check`, `run` and `build -o` beside `stable`. Imported as written; the instruction keeps the kit's id and stays opt-in. Open: the escape example `"\$\{VAR:-default\}"` escapes `$`, which the text does not define.
+
 ## 2.23.4 — 2026-10-17
 
 - Ridgun (`.rg`, `build.rg`) is a kit language: the skill `implement-code-ridgun` (grammar, guards instead of if/else, ADTs and records, mixfix `op ::`, parallel `where` DAGs and pipes, tensors, channels with affine moves, regions, the built-in functions, and the verification with `stable format`, `check`, `test`, `built`) and the scoped instruction `aix/languages/ridgun`, opt-in like the other languages (`aix instructions enable aix/languages/ridgun`). Both imported from the Ridgun project's own layer, where they were written; the toolchain is `stable` and `ridgunc` on the PATH, so no path to a binary is written. 74 skills. Skills and instructions only: the `aix code` tools do not read `.rg` files.
