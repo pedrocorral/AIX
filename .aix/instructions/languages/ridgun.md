@@ -11,12 +11,12 @@ Read and follow the `implement-code-ridgun` skill before editing any `.rg` file.
 
 ## Layout and 100% pure-Ridgun ELF64 toolchain (`v0.9.3`)
 - Shared modules live in `src/main/ridgun/lib/*.rg`; executable entrypoints live in `src/main/ridgun/<target>/main.rg` (compiled directly to standalone Linux ELF64 executables at `target/<target>` without Rust, C, or `rustc`).
-- Test suites live in `src/test/ridgun/test_*.rg` and import `test` (`assert_equals`, `assert_true`).
+- Test suites live in `src/test/ridgun/test*.rg` (including space-separated names such as `src/test/ridgun/test basics.rg` and `src/test/ridgun/test core language.rg`) and import `test` (`assert equals` / `assert_equals`, `assert true` / `assert_true`).
 - Verify every `.rg` change with `stable check` and `stable test` (or `ridgunc check <file.rg>` / `ridgunc run <file.rg>`); apply canonical tabular formatting with `stable format [file...]` (`FR-TOOL-001`, aesthetic only — not enforced by `ridgunc`); build native ELF64 binaries with `stable built` or `ridgunc build [--target x86_64-linux|arm64-linux] <entry.rg> -o <binary>`.
 
 ## Syntax invariants (never violate)
 - **Comments**: `--` only (never `//`, `#`, or `/* */`). **Imports**: `import <module>` at top of file (resolved from same dir or `src/main/ridgun/lib/`, no quotes or `.rg`).
-- **Signatures & Generics (`A`..`Z`)**: `fn ::` and `op ::` prefixes are optional (`name T1 T2 => Ret` or `fn :: name T1 T2 => Ret`; mixfix `word T1 word T2 => Ret` or `op :: word T1 word T2 => Ret`). Polymorphic type variables are **single uppercase letters (`A`..`Z`)** (e.g., `list_len [A] => Int`, `fst (A, B) => A`, `swap A with B => (B, A)`), unified across arguments and substituted into the return type. **Never** put `()` before `=>` for 0-arg functions (`fn :: main => ()`, not `fn :: main () => ()`).
+- **Signatures, Multi-Word `fn ::` Spaces & Generics (`A`..`Z`)**: `fn ::` and `op ::` prefixes are optional (`name T1 T2 => Ret` or `fn :: name T1 T2 => Ret`; multi-word `fn :: format err AppErr => String` or mixfix `op :: word T1 word T2 => Ret`). Multi-word `fn ::` functions, `build.rg` settings (`fn :: project name => String`), and built-ins (`assert equals`, `str len`, `read file`, `cmm live blocks`) use natural spaces (`" "`) instead of `_` (`_`-joined identifiers remain backward-compatible). Polymorphic type variables are **single uppercase letters (`A`..`Z`)** (e.g., `list len [A] => Int`, `fst (A, B) => A`, `swap A with B => (B, A)`), unified across arguments and substituted into the return type. **Never** put `()` before `=>` for 0-arg functions (`fn :: main => ()`, not `fn :: main () => ()`).
 - **Contextual `type` and `with`**: `type` and `with` are contextual keywords and can be used freely as function names, operator words in `op ::`, parameter patterns, local variables, and record field names (`type` is only a declaration keyword at top-level `type UpperName = ...`). Do not use structural keywords (`fn`, `op`, `import`, `otherwise`, `do`, `atomic`, `mut`) as operator words.
 - **Unified `=` Grammar (`(none)`, `|`, `||`) & Nested Block Closers (`|.` / `||.`) (`FR-COMP-003`)**:
   - Every function clause (`fn ::`), operator clause (`op ::`), local variable binding (`x =` / `mut x =`), and guard branch (`| cond =` / `| otherwise =`) **requires `=`** and accepts:
@@ -30,6 +30,11 @@ Read and follow the `implement-code-ridgun` skill before editing any `.rg` file.
   - Local bindings `x = expr` are immutable by default; rebinding `x = ...` in the same scope without a prior `mut` is a compile-time error (`ErrImmutableReassign`).
   - Declare mutable variables with `mut x = expr` and update them in the same scope with `x = new_expr` (under `RMM2`, `new_expr` gets `+1` before the old `x` gets `-1`).
 - **Record Updates (`with`)**: Update immutable product records via `record_expr with field1: val1, field2: val2`.
+- **Shared ADT Constructors, Type-Name Variants, `expand type`, and Automatic `fn ::` Clause Merging (`FR-COMP-005`)**:
+  - Multiple `type` declarations may reuse the same constructor names (e.g., `Error`, `Var`, `Lit`, `None`); typechecking disambiguates via expected column types and argument arity/types.
+  - Bare type names in sum ADTs (`type Something = String | Int | MyStruct Float Int`) include values of those types directly without redundant `Int Int` / `String String` wrappers; callers may pass bare `"hej"` / `42` or `String "hej"` / `Int 42`, and patterns match both literals and `(String s)` / `(Int n)`.
+  - Extend existing Sum ADTs or Product Records with `expand type UpperName = ...` (e.g., `expand type Error = AuthError String | DbError Int String`, `expand type Something = Bool`, or `expand type Config = tls: Bool`).
+  - Re-declaring `fn ::` / `op ::` for an existing function automatically merges the new pattern clauses before any base catch-all (`_`) clause (no `expand fn` keyword needed).
 - **Operators, Strings & Collection Combinators (`FR-COMP-001`)**:
   - Logical operators are lowercase words: `and`, `or`, `xor`, `not` (never `&&`, `||`, `!`).
   - List prepend/concat: `[x] :: xs` or `xs :: ys` (`:` is only for pattern destructuring `(x:xs)`, never in expressions).
