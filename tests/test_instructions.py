@@ -42,7 +42,9 @@ class Instructions(unittest.TestCase):
         self.assertIn("`aix/languages/ridgun` (when touching **/*.rg, build.rg)", agents)
         skill = (self.project / ".claude" / "skills" / "implement-code-ridgun" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("stable check", skill)
-        self.assertNotIn("./target/stable", skill, "stable and ridgunc are on the PATH")
+        self.assertNotIn("./target/", skill, "stable and ridgunc are on the PATH")
+        self.assertTrue((self.project / ".claude" / "skills" / "implement-code-ridgun" / "references" / "cheatsheet.rg").is_file(),
+                        "the cheatsheet the skill reads ships beside it")
         assert_healthy(self, self.project, self.home)
 
     def test_disabling_a_block_removes_its_agents_section(self):
