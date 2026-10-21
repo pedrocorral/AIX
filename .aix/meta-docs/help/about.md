@@ -114,7 +114,7 @@ organised in ten categories:
   debug/         diagnose, merge-conflicts
   coach/         grill, grill-me, grill-with-docs, teach, questionnaire, wait-what, scaffold-exercises
   plus           core/which-skill; spec/write-skill, write-for-agents, plain-language; architecture/trace,
-                 deep-modules, domain-model, improve; implement/code-python, code-typescript, code-ridgun; testing/validate-ui
+                 deep-modules, domain-model, improve; implement/code-python, code-typescript, code-ridgun, stable-project; testing/validate-ui
 
 The nested folder is the single source of truth. `aix install` links every leaf skill, under its flat name
 (security/audit-injection -> security-audit-injection), into the folders each runtime reads:
