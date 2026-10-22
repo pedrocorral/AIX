@@ -5,7 +5,7 @@ description: "Use when creating, editing, or running build.rg, stable plugins (p
 applyTo: "build.rg,plugins/**/*.rg,.stable/plugins/**/*.rg"
 optional: true
 ---
-# `stable` project manager, library & plugin conventions (`v0.9.3`)
+# `stable` project manager, library & plugin conventions (`v0.9.10`)
 
 Read and follow the `implement-stable-project` and `implement-code-ridgun` skills before editing `build.rg` or `plugins/*.rg`.
 

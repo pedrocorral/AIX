@@ -1,6 +1,6 @@
 -- ============================================================
 -- references/cheatsheet.rg of the skill implement-code-ridgun
--- Canonical Ridgun v0.9.3 Reference Cheatsheet for AI Agents
+-- Canonical Ridgun v0.9.10 Reference Cheatsheet for AI Agents
 -- ============================================================
 
 -- 1. Sum ADTs, Shared Constructors, Bare Type Variants, `expand type` & Product Records (`FR-COMP-005`)
@@ -27,7 +27,7 @@ fn :: describe something Something          => String
       describe something (Int      n)       =  "int:{n}"
       describe something (MyStruct f count) =  "struct:{f}:{count}"
 
--- 2. Tabular Pattern Matching, Natural Spaces in `fn ::` & Polymorphic Generics (A..Z)
+-- 2. Tabular Pattern Matching, Natural Spaces in `fn ::`, Unified Tuple/Sequence Types (`FR-COMP-008`) & Generics (A..Z)
 fn :: head or [A]   A => A
       head or []    d =  d
       head or (x:_) _ =  x
@@ -36,8 +36,17 @@ fn :: list len [A]    => Int
       list len []     =  0
       list len (_:xs) =  1 + (list len xs)
 
-fn :: fst (A, B) => A
+fn :: fst (A B) => A
       fst (a, _) =  a
+
+fn :: parse header packet String => Int Int [String String] String
+      parse header packet tag    =  (200, 2, [("Host", "ridgun.org"), ("X-Tag", tag)], "OK")
+
+fn :: lookup header [String String] String => String
+      lookup header []              _      =  "missing"
+      lookup header ((k, v):rest)   key
+        | k == key  = v
+        | otherwise = lookup header rest key
 
 fn :: area Shape      => Int
       area (Circle r) =  3 * r * r
@@ -114,7 +123,7 @@ fn :: is even Int => Bool
 fn :: add pair Int Int => Int
       add pair a   b   =  a + b
 
-fn :: process items [Int] => (Int, [Int])
+fn :: process items [Int] => Int [Int]
       process items xs    =
         seq_doubled = map double val xs
         par_doubled = ||map double val xs
@@ -140,11 +149,19 @@ fn :: plugins => [String]
 fn :: task check all => String
       task check all =  "stable check"
 
--- 11. Zero-Argument Entrypoint (`fn :: main => ()`)
+-- 11. Declarative Timeouts (`with timeout`) & Cross-Platform PAL Primitives (`FR-COMP-007`)
+fn :: check timeout budget => Int
+      check timeout budget =
+        with timeout 200_ms do
+          rem = sys remaining ms
+          rem
+
+-- 12. Zero-Argument Entrypoint (`fn :: main => ()`)
 fn :: main => ()
       main =
         spec  = enable tls (ServerSpec "localhost" 8080 False)
         code  = route request 1 2 True True 500 0
         res   = process items [1, 2, 3, 4, 5]
         total = (fst res) + (filter section loop 4 2)
-        echo "Server {host spec}:{port spec} code={code} total={total}"
+        rem   = check timeout budget
+        echo "Server {host spec}:{port spec} code={code} total={total} rem={rem}"
