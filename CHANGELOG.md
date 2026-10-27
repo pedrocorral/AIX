@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.12 — 2026-10-27
+
+- Ridgun's skill `implement-code-ridgun`, its cheatsheet and the instruction `aix/languages/ridgun` imported from the Ridgun repository's `.aix/custom/`, the source its agents read and newer than `harness/` (which 2.23.11 used): pipelines with `->` (`xs map f -> filter g -> results`), sequence masks `-> (+ _ _ +) ->`, `-> ()` to discard a unit, side-effect statements without `_ =` (FR-COMP-014). The cheatsheet passes ridgunc 0.9.21.
+
 ## 2.23.11 — 2026-10-27
 
 - Ridgun's skill `implement-code-ridgun`, its cheatsheet and the instruction `aix/languages/ridgun` updated from the Ridgun harness (now `/home/boogie/ridgun/ridgun/harness`) to v0.9.21: generic user types (`type Result T E = Ok T | Err E`, `type Page T = items: [T], total: Int`), `Option` built in; anonymous closures that capture locals, always in parentheses (`(x => x + offset)`, `(acc x => acc + x)`, `(=> expr)`, `((a b) => a + b)` for a tuple); module namespaces (`module :: http`, `import db as d`, `http.Config`, `d.describe`); record updates written `rec with field = value`. Checked with the project's ridgunc 0.9.21 (`bin/`, 12:44): the cheatsheets and the examples pass `ridgunc check` (the `stable` skill's `import "target/mathkit.rglib"` needs a built library, as it says); a built program maps with a closure that captures a local, folds to the expected total, unwraps a generic `Result`, uses `Option` undeclared, and runs two modules that each define `Config`, one imported under an alias.

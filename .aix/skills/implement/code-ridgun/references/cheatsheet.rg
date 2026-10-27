@@ -1,6 +1,6 @@
 -- ============================================================
 -- references/cheatsheet.rg of the skill implement-code-ridgun
--- Canonical Ridgun v0.9.12 Reference Cheatsheet for AI Agents
+-- Canonical Ridgun v0.9.21 Reference Cheatsheet for AI Agents
 -- ============================================================
 
 -- 1. Sum ADTs, Shared Constructors, Bare Type Variants, `expand type` & Product Records (`FR-COMP-005`)
@@ -182,12 +182,29 @@ fn :: demo generics and closures Int => Int
         nums = map (x => x + offset) (page_items p)
         fold (acc x => acc + x) (unwrap ok (Ok 10) 0) nums
 
--- 14. Zero-Argument Entrypoint (`fn :: main => ()`)
+-- 14. Idiomatic `->` Pipeline Chaining (Style `2b`), `(+ _ _ +)` Sequence Masks & `-> ()` (`FR-COMP-014`)
+op :: [Int] compact limit Int => [Int]
+      []     compact limit _   =  []
+      (x:xs) compact limit lim
+        | x <= lim  = [x] :: (xs compact limit lim)
+        | otherwise = xs compact limit lim
+
+fn :: combine status Int  String => String
+      combine status code msg    =  "{code}:{msg}"
+
+fn :: demo idiomatic pipeline [Int] => [Int] String
+      demo idiomatic pipeline xs    =
+        xs map (x => x * 2) -> filter (x => x > 4) -> compact limit 10 -> piped
+        parse header packet "v0.9.21" -> (+ _ _ +) -> combine status -> summary
+        (piped, summary)
+
+-- 15. Zero-Argument Entrypoint (`fn :: main => ()`)
 fn :: main => ()
       main =
-        spec  = enable tls (ServerSpec "localhost" 8080 False)
-        code  = route request 1 2 True True 500 0
-        res   = process items [1, 2, 3, 4, 5]
-        total = (fst res) + (filter section loop 4 2) + (run visit agent)
-        rem   = check timeout budget
-        echo "Server {host spec}:{port spec} code={code} total={total} rem={rem}"
+        ServerSpec "localhost" 8080 False -> enable tls -> spec
+        route request 1 2 True True 500 0 -> code
+        process items [1, 2, 3, 4, 5] -> res
+        demo idiomatic pipeline [1, 2, 3, 4, 5, 6] -> (_ +) -> pkt_summary
+        total = (fst res) + (filter section loop 4 2) + (run visit agent) + ( demo generics and closures 5 )
+        check timeout budget -> rem
+        echo "Server {host spec}:{port spec} code={code} total={total} rem={rem} pkt={pkt_summary}"

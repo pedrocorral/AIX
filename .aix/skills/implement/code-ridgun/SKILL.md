@@ -34,6 +34,8 @@ Reading budget: `references/cheatsheet.rg` next to this skill (or `docs/lang/spe
 | `par_map f xs` / `par_filter p xs` | `\|\|map f xs` / `\|\|filter p xs` | Parallel higher-order combinators use the `\|\|` prefix (`FR-COMP-001`) |
 | `\x -> x * 2`, `(() => expr)`, or unparenthesized `x => x * 2` | `(x => x * 2)`, `(=> expr)`, `(acc x => acc + x)`, `((a b) => a + b)` | Anonymous closures use parenthesized `(params => expr)` (`FR-COMP-013`) |
 | `Result<T, E>` or `Page[T]` | `type Result T E = Ok T \| Err E` and `type Page T = items: [T], total: Int` | User-defined generic types list uppercase type parameters after the type name (`FR-COMP-013`) |
+| `h (g (f x))` deeply nested right-to-left calls or `st1 = ...` / `st2 = ...` temp chains | `xs map f -> filter g -> compact l -> results` | Prefer idiomatic left-to-right pipeline chaining (`FR-COMP-014`) |
+| `_ = echo "msg"` or `_ = write_file p s` | `echo "msg"` / `write_file p s` (and `shell_exec cmd -> ()` if final line of `=> ()`) | Sequential blocks do not need `_ =` on side-effect statements (`FR-COMP-014`) |
 | `(a, b) = compute_pair x` in local block | `res = compute pair x` then `a = fst res` (or destructure in function clause `helper (a, b) = ...`) | Local `=` binds a single variable name (`x = ...` or `mut x = ...`) |
 | `Some x` in function argument pattern without parens | `unwrap (Some x) = x` | Constructor patterns with arguments must be parenthesized |
 
@@ -68,7 +70,7 @@ Reading budget: `references/cheatsheet.rg` next to this skill (or `docs/lang/spe
 ### 3.2 Unified `=` Grammar (`(none)`, `|`, `||`) & Closers (`|.` / `||.`) (`FR-COMP-003`)
 Every `=` (in `fn ::`, `op ::`, local bindings `x =` / `mut x =`, and guard branches `| cond =` / `| otherwise =`) accepts four right-hand-side forms:
 
-1. **Sequential Block (`(none)`)**: Indented statements evaluated top-to-bottom; the last expression is the return value. Discard `()` side-effects with `_ = ...`.
+1. **Sequential Block (`(none)`)**: Indented statements evaluated top-to-bottom; the last expression is the return value. Side-effect statements (`echo`, `write_file`, `shell_exec`, `log info`, etc.) are written directly without `_ =`; if the final line of a `=> ()` function calls a non-`()` helper (such as `shell_exec`), append `-> ()` (`shell_exec cmd -> ()`) (`FR-COMP-014`).
 2. **Conditional Guard Block (`|`)**:
    - Used in function/operator clauses, conditional local variables (`discount = | is_vip = 20 | otherwise = 0`), and nested 3–4+ level decision trees.
    - When a nested `|` sub-tree finishes and execution returns to an outer branch or statement below it, close the inner block with **`|.`** (preferably inline at the end of its last branch: `| otherwise = val |.`).
@@ -142,9 +144,16 @@ Every `=` (in `fn ::`, `op ::`, local bindings `x =` / `mut x =`, and guard bran
   3. **Multiple parameters vs. tuple**: `(a b => expr)` takes 2 parameters; `((a b) => expr)` destructures 1 tuple parameter.
   4. **Multi-line bodies**: put a newline after `=>` and indent the block before the closing `)`.
   5. **Uppercase vs. lowercase**: `(Conn => Conn)` is a function type; `(conn => conn)` is a lambda value.
-- **Sequential vs Parallel Combinators**:
-  - Sequential (left-to-right, deterministic side-effects): `map f xs`, `filter p xs`, `fold f init xs`.
-  - Multicore parallel (work-stealing worker threads): **`||map f xs`** and **`||filter p xs`**.
+- **Sequential vs Parallel Combinators & Idiomatic Pipelines (`FR-COMP-001`, `FR-COMP-014`)**:
+  - Sequential (left-to-right, deterministic side-effects): `xs map f`, `xs filter p`, `xs fold init f` (or prefix `map f xs`, `filter p xs`, `fold f init xs`).
+  - Multicore parallel (work-stealing worker threads): **`xs ||map f`** / **`||map f xs`** and **`xs ||filter p`** / **`||filter p xs`**.
+  - **Recommended Idiomatic Pipeline Style (`2b`) (`FR-COMP-014`)**:
+    ```ridgun
+    xs map (x => x * 2) -> filter (x => x > 6) -> compact limit 14 -> results
+    parse header packet "v0.9.9" -> (+ _ _ +) -> combine code msg -> status_line
+    [5, 10, 15] -> sum int list -> send to worker_ag
+    ```
+    Any value piped from the left of `->` (or left of an infix call) enters as the **1st argument** of the right-hand `fn ::` or `op ::` (`x -> f a b` $\equiv$ `x f a b` $\equiv$ `f x a b`, or use `_` placeholder for another slot: `payload -> write_file path _`). All four forms (`xs map f -> filter g -> results`, `xs -> map f -> filter g -> results`, `xs map f filter g -> results`, and `map f xs -> filter g -> results`) normalize to the same AST.
 
 ### 3.5 Types, User-Defined Generics (`FR-COMP-013`), Module Namespaces (`FR-COMP-012`), ADTs, Record Updates (`with`), and Natural-Language Mixfix (`op ::`)
 - **User-Defined Generic Sum ADTs and Product Records (`FR-COMP-013`)**:
@@ -159,8 +168,10 @@ Every `=` (in `fn ::`, `op ::`, local bindings `x =` / `mut x =`, and guard bran
           unwrap result (Err _)           d =  d
     ```
   - `type Option A = Some A | None` is pre-registered as a built-in polymorphic ADT (`RG-062`), so `try receive from ag` works out of the box without redeclaring `Option`.
-- **Module Namespaces, Aliased Imports, and Qualified Types (`FR-COMP-012`)**:
-  - `import http`, `import db as d`, or `module :: http` scopes types, records, constructors, fields, and functions to their module namespace so multiple modules can define `type Config = ...` or `type Status = ...` without collision (`http.Config`, `d.Config`, `http.port cfg`, `http.check status cfg`).
+- **Module Namespaces, Aliased Imports, Qualified Types, and Strict Per-Module Import Visibility (`FR-COMP-012`)**:
+  - `import http`, `import db as d`, or `module :: http` scopes types, records, constructors, fields, and functions to their module namespace so multiple modules can define `type Config = ...`, `type Conn = ...`, or `type Status = ...` without collision (`http.Config`, `d.Config`, `http.port cfg`, `http.check status cfg`).
+  - Multiple files declaring the same `module :: <name>` header share a single logical module namespace.
+  - Each module `M` resolves unqualified names strictly in 3 priority tiers: **Tier 1** (`M`'s own declarations) -> **Tier 2** (`M`'s direct `import` modules; a collision between two direct imports requires `<mod>.<name>`) -> **Tier 3** (`M`'s transitive imports). Unimported sibling modules and the root application never leak into `M`.
 - **Sum ADTs, Shared Constructor Names & Type-Name Variants (`FR-COMP-005`)**:
   - `type Shape = Circle Int | Rect Int Int` or polymorphic `type Option A = None | Some A`.
   - Multiple `type` declarations can share variant constructor names (such as `Error`, `Var`, `Lit`, `None`) with the same or different arities; the typechecker resolves them by expected column type and argument types.
