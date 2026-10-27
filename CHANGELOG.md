@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.14 — 2026-10-27
+
+- Ridgun's skill `implement-code-ridgun` and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (19:33): synchronous `ask msg to ag` / `msg -> ask to ag -> res`, a non-`()` final expression in a `=> ()` function is discarded automatically, and `ErrUseAfterSend` covers `msg -> send to ag`. The cheatsheet passes ridgunc 0.9.26.
+
 ## 2.23.13 — 2026-10-27
 
 - Ridgun's skill `implement-code-ridgun`, its cheatsheet and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (16:45): examples written as `->` pipelines (`xs map f -> fold 0 g -> total`, `5 -> send to counter`, `receive from counter -> res`), and a space and `_` in a function name are no longer equivalent. The cheatsheet passes ridgunc 0.9.21.
