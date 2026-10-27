@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.13 — 2026-10-27
+
+- Ridgun's skill `implement-code-ridgun`, its cheatsheet and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (16:45): examples written as `->` pipelines (`xs map f -> fold 0 g -> total`, `5 -> send to counter`, `receive from counter -> res`), and a space and `_` in a function name are no longer equivalent. The cheatsheet passes ridgunc 0.9.21.
+
 ## 2.23.12 — 2026-10-27
 
 - Ridgun's skill `implement-code-ridgun`, its cheatsheet and the instruction `aix/languages/ridgun` imported from the Ridgun repository's `.aix/custom/`, the source its agents read and newer than `harness/` (which 2.23.11 used): pipelines with `->` (`xs map f -> filter g -> results`), sequence masks `-> (+ _ _ +) ->`, `-> ()` to discard a unit, side-effect statements without `_ =` (FR-COMP-014). The cheatsheet passes ridgunc 0.9.21.

@@ -125,10 +125,8 @@ fn :: add pair Int Int => Int
 
 fn :: process items [Int] => Int [Int]
       process items xs    =
-        seq_doubled = map double val xs
-        par_doubled = ||map double val xs
-        par_evens   = ||filter is even par_doubled
-        total       = fold add pair 0 seq_doubled
+        xs map double val -> fold 0 add pair -> total
+        xs ||map double val -> ||filter is even -> par_evens
         (total, par_evens)
 
 -- 9. Multi-Word Functions Starting With `filter`/`map`/`fold` & Logical `and`/`or` (`FR-COMP-005`)
@@ -153,7 +151,7 @@ fn :: task check all => String
 fn :: check timeout budget => Int
       check timeout budget =
         with timeout 200_ms do
-          rem = sys remaining ms
+          sys remaining ms -> rem
           rem
 
 -- 12. Native Agent Model (`agent`, `send ... to`, `receive from`, `stop`) (`FR-COMP-009`)
@@ -163,8 +161,8 @@ fn :: add visits Int    Int   => Int
 fn :: run visit agent => Int
       run visit agent =
         counter = agent (add visits) 10
-        send 5 to counter
-        res = receive from counter
+        5 -> send to counter
+        receive from counter -> res
         stop counter
         res
 
@@ -178,9 +176,7 @@ fn :: unwrap ok (Result A String) A => A
 
 fn :: demo generics and closures Int => Int
       demo generics and closures offset =
-        p    = Page [1, 2, 3] 3
-        nums = map (x => x + offset) (page_items p)
-        fold (acc x => acc + x) (unwrap ok (Ok 10) 0) nums
+        Page [1, 2, 3] 3 -> page_items -> map (x => x + offset) -> fold (unwrap ok (Ok 10) 0) (acc x => acc + x)
 
 -- 14. Idiomatic `->` Pipeline Chaining (Style `2b`), `(+ _ _ +)` Sequence Masks & `-> ()` (`FR-COMP-014`)
 op :: [Int] compact limit Int => [Int]

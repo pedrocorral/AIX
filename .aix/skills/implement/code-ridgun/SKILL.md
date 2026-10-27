@@ -1,6 +1,6 @@
 ---
 name: implement-code-ridgun
-description: Implement, refactor or review Ridgun (.rg) code and build.rg definitions using the exact Ridgun v0.9.21 grammar, type system, user-defined generic types (type Result T E, type Page T), lexical closures ((x => expr), (acc x => expr)), module namespaces (module ::, import ... as, mod.Type/Ctor/fn), Native Agent Model (agent, send ... to, receive from, try receive from, stop), RMM1/RMM2 deterministic memory rules, parallel || DAGs, with timeout quotas, PAL primitives, and pure-Ridgun stable/ridgunc ELF64 toolchain; use for any Ridgun (.rg) change.
+description: Implement, refactor or review Ridgun (.rg) code and build.rg definitions using the exact Ridgun v0.9.21 grammar, idiomatic -> pipeline chaining (xs map f -> filter g -> results), (+ _ _ +) sequence masks, -> () unit discard, _ =-free side-effect blocks, type system, user-defined generic types (type Result T E, type Page T), lexical closures ((x => expr), (acc x => expr)), module namespaces (module ::, import ... as, mod.Type/Ctor/fn), Native Agent Model (agent, send ... to, receive from, try receive from, stop), RMM1/RMM2 deterministic memory rules, parallel || DAGs, with timeout quotas, PAL primitives, and pure-Ridgun stable/ridgunc ELF64 toolchain; use for any Ridgun (.rg) change.
 ---
 # implement-code-ridgun (`v0.9.21`)
 
@@ -20,7 +20,7 @@ Reading budget: `references/cheatsheet.rg` next to this skill (or `docs/lang/spe
 
 ## 2. LLM Anti-Patterns: "Never Write This → Write This Instead"
 
-| Common LLM Mistake (INVALID) | Correct Ridgun `v0.9.12` (VALID) | Why |
+| Common LLM Mistake (INVALID) | Correct Ridgun `v0.9.21` (VALID) | Why |
 |---|---|---|
 | `fn :: parse_header String => (Int, [(String, String)], String)` | `fn :: parse header String => Int [String String] String` | Prefer natural spaces in function/built-in names (`FR-COMP-005`) and space-separated tuple/sequence type signatures (`FR-COMP-008`) |
 | `// comment` or `# comment` | `-- comment` | Only `--` starts a comment |
@@ -31,12 +31,12 @@ Reading budget: `references/cheatsheet.rg` next to this skill (or `docs/lang/spe
 | `where` block | `\|\| expr -> var` | `where` was removed in `FR-COMP-003`; use `\|\|` parallel DAG lines |
 | Guard clause without `=` (`clamp x lo hi \| x < lo = lo`) | `clamp x lo hi =` followed by `\| x < lo = lo` | Every clause and guard branch requires `=` (`FR-COMP-003`) |
 | Reassigning `x = x + 1` after `x = 0` | `mut x = 0` then `x = x + 1` | Local bindings are immutable unless declared with `mut` |
-| `par_map f xs` / `par_filter p xs` | `\|\|map f xs` / `\|\|filter p xs` | Parallel higher-order combinators use the `\|\|` prefix (`FR-COMP-001`) |
+| `par_map f xs` / `par_filter p xs` | `xs \|\|map f` / `xs \|\|filter p` (or `\|\|map f xs` / `\|\|filter p xs`) | Parallel higher-order combinators use the `\|\|` prefix (`FR-COMP-001`) |
 | `\x -> x * 2`, `(() => expr)`, or unparenthesized `x => x * 2` | `(x => x * 2)`, `(=> expr)`, `(acc x => acc + x)`, `((a b) => a + b)` | Anonymous closures use parenthesized `(params => expr)` (`FR-COMP-013`) |
 | `Result<T, E>` or `Page[T]` | `type Result T E = Ok T \| Err E` and `type Page T = items: [T], total: Int` | User-defined generic types list uppercase type parameters after the type name (`FR-COMP-013`) |
-| `h (g (f x))` deeply nested right-to-left calls or `st1 = ...` / `st2 = ...` temp chains | `xs map f -> filter g -> compact l -> results` | Prefer idiomatic left-to-right pipeline chaining (`FR-COMP-014`) |
+| `h (g (f x))` deeply nested right-to-left calls or `st1 = ...` / `st2 = ...` temp chains | `xs map f -> filter g -> compact l -> results` | Prefer idiomatic left-to-right `->` pipeline chaining (`FR-COMP-014`) |
 | `_ = echo "msg"` or `_ = write_file p s` | `echo "msg"` / `write_file p s` (and `shell_exec cmd -> ()` if final line of `=> ()`) | Sequential blocks do not need `_ =` on side-effect statements (`FR-COMP-014`) |
-| `(a, b) = compute_pair x` in local block | `res = compute pair x` then `a = fst res` (or destructure in function clause `helper (a, b) = ...`) | Local `=` binds a single variable name (`x = ...` or `mut x = ...`) |
+| `(a, _, _, d) = parse_packet x` in local block | `parse packet x -> (+ _ _ +) -> combine code -> out` (or `compute pair x -> (+ _) -> a`) | Use `(+ _ _ +)` sequence masks in `->` pipelines (`FR-COMP-014`) |
 | `Some x` in function argument pattern without parens | `unwrap (Some x) = x` | Constructor patterns with arguments must be parenthesized |
 
 ---
@@ -46,7 +46,7 @@ Reading budget: `references/cheatsheet.rg` next to this skill (or `docs/lang/spe
 ### 3.1 Signatures, Space-Separated Tuple Types (`FR-COMP-008`), Natural Spaces in `fn ::`, Clauses & Zero-Noise Generics (`A`..`Z`)
 - `fn ::` and `op ::` prefixes are optional (`add Int Int => Int` or `fn :: add Int Int => Int`).
 - **Unified Space-Separated Tuple and Sequence Types (`FR-COMP-008`)**: Because argument lists and tuples are both typed sequences (`seq`), space-separated types and comma-separated tuple types are 100% interchangeable in return types (`=> Int Int [String String] String` $\equiv$ `=> (Int, Int, [(String, String)], String)`), list brackets (`[String String]` $\equiv$ `[(String, String)]`), and parenthesized tuple types (`(A B)` $\equiv$ `(A, B)`).
-- **Natural-Language Spaces in `fn ::` and Built-in Calls (`FR-COMP-005`)**: Both `fn ::` and `op ::` support multi-word names separated by spaces (`fn :: format app err AppErr => String`, `fn :: project name => String`), and built-in/test functions can be called with spaces (`assert equals a b`, `str len s`, `read file p`, `cmm live blocks`) while keeping `_` backward-compatible.
+- **Natural-Language Spaces in `fn ::` and Built-in Calls (`FR-COMP-005`)**: Both `fn ::` and `op ::` support multi-word names separated by spaces (`fn :: format app err AppErr => String`, `fn :: project name => String`), and built-in/test functions are called with spaces (`assert equals a b`, `str len s`, `read file p`, `cmm live blocks`). **`" "` and `"_"` are never equivalent in function names** (`fn :: a b` cannot be called as `a_b`, and `fn :: a_b` cannot be called as `a b`), and `--strict` forbids `_` in all function declarations and function calls (including built-ins) while always allowing `_` in parameter and local variable names (`input_path`, `my_var`).
 - **Tabular Column Alignment (`=>`, `=`, `->`)**: Each clause aligns its words and arguments under the corresponding tokens in the signature and aligns `=` under `=>`. Run `stable format` to format automatically.
 - **Parametric Polymorphism (`A`..`Z`)**: Single uppercase letters (`A`..`Z`) are polymorphic type variables unified across arguments and substituted into the return type:
   ```ridgun
@@ -123,20 +123,20 @@ Every `=` (in `fn ::`, `op ::`, local bindings `x =` / `mut x =`, and guard bran
           acc
   ```
 
-### 3.4 First-Class Named Functions, Lexical Closures (`(x => expr)`, `(acc x => expr)`) & Parallel Higher-Order Combinators (`FR-COMP-001`, `FR-COMP-013`)
+### 3.4 First-Class Named Functions, Lexical Closures (`(x => expr)`, `(acc x => expr)`), Parallel Combinators & Idiomatic `->` Pipelines (`FR-COMP-001`, `FR-COMP-013`, `FR-COMP-014`)
 - Function types use `(T1 T2 => Ret)` (or `(=> Ret)` for 0-parameter functions) inside signatures: `fn :: apply twice (Int => Int) Int => Int`.
-- Pass named top-level functions by bare single-word or space-separated multi-word name (`map double val xs`, `filter is even xs`, `fold add pair 0 xs`) or pass **parenthesized anonymous lexical closures** (`(x => expr)`, `(acc x => expr)`, `(=> expr)`, `((a b) => expr)`):
+- Pass named top-level functions by bare single-word or space-separated multi-word name (`xs map double val`, `xs filter is even`, `xs fold 0 add pair`) or pass **parenthesized anonymous lexical closures** (`(x => expr)`, `(acc x => expr)`, `(=> expr)`, `((a b) => expr)`) in idiomatic `->` pipelines:
   ```ridgun
   offset = 10
   bonus  = 3
-  r1 = map (x => x + offset) [1, 2, 3]
-  r2 = filter (x => x >= bonus) [1, 2, 3, 4]
-  r3 = fold (acc x => acc + x + bonus) 0 [1, 2, 3]
-  r4 = map ((a b) => a + b + offset) [(1, 2), (3, 4)]
-  r5 = map (x =>
-    step = x * 2
+  [1, 2, 3] map (x => x + offset) -> r1
+  [1, 2, 3, 4] filter (x => x >= bonus) -> r2
+  [1, 2, 3] fold 0 (acc x => acc + x + bonus) -> r3
+  [(1, 2), (3, 4)] map ((a b) => a + b + offset) -> r4
+  [1, 2, 3] map (x =>
+    x * 2 -> step
     step + offset
-  ) [1, 2, 3]
+  ) -> r5
   ```
 - **5 Canonical Lambda Rules**:
   1. **Mandatory parentheses**: always write `(x => expr)` (unparenthesized `x => expr` is a compile error).
@@ -241,10 +241,10 @@ Ridgun achieves deterministic memory management with **zero Garbage Collector pa
   - Any `fn ::` or `op ::` function can be wrapped into an isolated agent:
     - Stateless agent: `ag = agent (procesar mensaje con tiempo)` (`M1 ... Mn => R` $\to$ `Agent (M1 ... Mn) R`).
     - Stateful agent: `ag = agent (sumar visita) 0` (`S M => S` or `S M => S R` $\to$ `Agent M S` or `Agent M R`, with `RMM1`/`RMM2` automatic state release on every transition).
-  - Operations: `send msg to ag` (or multi-argument `send a b to ag`), `res = receive from ag`, `opt = try receive from ag` (`Some res | None`), `stop ag`, `agent alive ag` (`Bool`).
+  - Operations: `send msg to ag` (or `msg -> send to ag`, `msg -> ask to ag -> res`, or multi-argument `send a b to ag`), `receive from ag -> res`, `try receive from ag -> opt` (`Some res | None`), `stop ag`, `agent alive ag` (`Bool`).
   - Legacy `spawn` and `join` are retired: use `||` / `||map` / `||filter` for computational fork-join parallelism and `agent` for decoupled stateful/service processes.
 - **Affine Channels (`new channel`, `send through`, `receive from`)**:
-  - `ch = new channel`, `_ = send through msg ch`, `out = receive from ch`.
+  - `new channel -> ch`, `send through msg ch`, `receive from ch -> out` (no `_ =` needed).
   - Reading a `mut` variable `msg` after `send msg to ag` or `send through msg ch` is rejected at compile time (`ErrUseAfterSend`).
 
 ---
