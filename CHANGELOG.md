@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.15 — 2026-10-28
+
+- Ridgun's skill `implement-code-ridgun` and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (2026-10-28 07:59) to v0.9.27: the built-ins table now says which functions come from a standard library (`import str`, `import io`, `import crypto`). The cheatsheet passes ridgunc 0.9.27.
+
 ## 2.23.14 — 2026-10-27
 
 - Ridgun's skill `implement-code-ridgun` and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (19:33): synchronous `ask msg to ag` / `msg -> ask to ag -> res`, a non-`()` final expression in a `=> ()` function is discarded automatically, and `ErrUseAfterSend` covers `msg -> send to ag`. The cheatsheet passes ridgunc 0.9.26.
