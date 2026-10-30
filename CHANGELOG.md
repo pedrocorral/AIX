@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.16 — 2026-10-30
+
+- Ridgun's skills `implement-code-ridgun` and `implement-stable-project`, the code cheatsheet and the instructions `aix/languages/ridgun` and `aix/tools/stable` updated from the repository's `harness/` to v0.9.29: short-circuit `and`/`or` on `Bool`, `<` `>` `<=` `>=` on `String`, `write file` keeps existing permissions, direct dependencies take priority over transitive ones. The cheatsheet passes ridgunc 0.9.29.
+
 ## 2.23.15 — 2026-10-28
 
 - Ridgun's skill `implement-code-ridgun` and the instruction `aix/languages/ridgun` updated from the repository's `.aix/custom/` (2026-10-28 07:59) to v0.9.27: the built-ins table now says which functions come from a standard library (`import str`, `import io`, `import crypto`). The cheatsheet passes ridgunc 0.9.27.

@@ -1,6 +1,6 @@
 -- ============================================================
 -- references/cheatsheet.rg of the skill implement-code-ridgun
--- Canonical Ridgun v0.9.21 Reference Cheatsheet for AI Agents
+-- Canonical Ridgun v0.9.29 Reference Cheatsheet for AI Agents
 -- ============================================================
 
 -- 1. Sum ADTs, Shared Constructors, Bare Type Variants, `expand type` & Product Records (`FR-COMP-005`)
