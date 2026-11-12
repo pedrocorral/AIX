@@ -1,11 +1,11 @@
 -- ============================================================
--- references/plugin_cheatsheet.rg of the skill implement-stable-project
--- Canonical `stable` Plugin Reference (`plugins/web_router.rg`)
+-- references/plugin_cheatsheet.ridgun of the skill implement-stable-project
+-- Canonical `stable` Plugin Reference (`plugins/web_router.ridgun`)
 -- Demonstrates:
 --   1. Plugin-contributed `fn :: task <words...> => String` commands
 --   2. Open ADT command extension (`expand type`) & clause merging
 --   3. Executable plugin entrypoint (`fn :: main => ()`)
--- Verify with: ridgunc check references/plugin_cheatsheet.rg
+-- Verify with: ridgunc check references/plugin_cheatsheet.ridgun
 -- ============================================================
 
 -- 1. Tasks exported automatically to `stable tasks` when this plugin is loaded

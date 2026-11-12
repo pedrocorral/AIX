@@ -1,5 +1,5 @@
 -- ============================================================
--- references/cheatsheet.rg of the skill implement-code-ridgun
+-- references/cheatsheet.ridgun of the skill implement-code-ridgun
 -- Canonical Ridgun v0.9.29 Reference Cheatsheet for AI Agents
 -- ============================================================
 
@@ -137,7 +137,7 @@ fn :: is comment or flag String => Bool
       is comment or flag line   =
         (str starts with line "--") or (str starts with line "#")
 
--- 10. Custom `stable` Tasks & Plugins in `build.rg` (`FR-TOOL-003`, `FR-COMP-006`)
+-- 10. Custom `stable` Tasks & Plugins in `build.ridgun` (`FR-TOOL-003`, `FR-COMP-006`)
 fn :: project kind => String
       project kind =  "both"
 

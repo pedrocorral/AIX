@@ -1,7 +1,7 @@
 -- ============================================================
--- references/build_cheatsheet.rg of the skill implement-stable-project
--- Canonical `build.rg` Reference for `stable` (Executables, Libraries, Tasks & Plugins)
--- Verify with: ridgunc check references/build_cheatsheet.rg
+-- references/build_cheatsheet.ridgun of the skill implement-stable-project
+-- Canonical `build.ridgun` Reference for `stable` (Executables, Libraries, Tasks & Plugins)
+-- Verify with: ridgunc check references/build_cheatsheet.ridgun
 -- ============================================================
 
 -- 1. Core Project Metadata
@@ -11,13 +11,13 @@ fn :: project name => String
 fn :: project version => String
       project version =  "0.2.0"
 
--- "exe" (executables), "lib" (.rglib + ELF64 .so library), or "both"
+-- "exe" (executables), "lib" (.ridgunlib + ELF64 .so library), or "both"
 fn :: project kind => String
       project kind =  "both"
 
 -- 2. Directory & Entrypoint Layout
 fn :: main entry => String
-      main entry =  "src/main/ridgun/my_web_app/main.rg"
+      main entry =  "src/main/ridgun/my_web_app/main.ridgun"
 
 fn :: source dir => String
       source dir =  "src/main/ridgun"
@@ -33,14 +33,14 @@ fn :: dependencies => [String]
       dependencies =  []
 
 fn :: plugins => [String]
-      plugins =  ["plugins/web_router.rg"]
+      plugins =  ["plugins/web_router.ridgun"]
 
 -- 4. Custom Single-Word & Multi-Word Tasks (`stable tasks`, `stable <task>`)
 fn :: task serve => String
-      task serve =  "ridgunc run src/main/ridgun/my_web_app/main.rg"
+      task serve =  "ridgunc run src/main/ridgun/my_web_app/main.ridgun"
 
 fn :: task db migrate => String
-      task db migrate =  "ridgunc run src/main/ridgun/db/migrate.rg"
+      task db migrate =  "ridgunc run src/main/ridgun/db/migrate.ridgun"
 
 fn :: task build release => String
       task build release =  "stable built && stable built lib"

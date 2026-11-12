@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.17 — 2026-11-12
+
+- Ridgun sources are now `.ridgun`, bundles `.ridgunlib` and the build file `build.ridgun` (ridgun ADR-0010; `.rg` is Rouge's extension). The Ridgun skills, cheatsheets and the instructions `aix/languages/ridgun` and `aix/tools/stable` use the new names; both instructions still apply to `.rg` and `build.rg`, which older projects keep.
+
 ## 2.23.16 — 2026-10-30
 
 - Ridgun's skills `implement-code-ridgun` and `implement-stable-project`, the code cheatsheet and the instructions `aix/languages/ridgun` and `aix/tools/stable` updated from the repository's `harness/` to v0.9.29: short-circuit `and`/`or` on `Bool`, `<` `>` `<=` `>=` on `String`, `write file` keeps existing permissions, direct dependencies take priority over transitive ones. The cheatsheet passes ridgunc 0.9.29.
