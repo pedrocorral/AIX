@@ -230,3 +230,10 @@ def brace_block(text: str, start: int, lang: str = "") -> str:
             return text[i:j + 1]
         j += 1
     return text[i:]
+
+
+def lines_before(text: str, head_start: int, header_end: int, lang: str) -> str:
+    """The line above the function and the function's own up to its brace: where a doc comment or a decorator is.
+    C# opens its brace on a line of its own, so its doc comment is above the head, not above the brace."""
+    above = head_start if lang == "csharp" else header_end
+    return text[max(0, text.rfind("\n", 0, text.rfind("\n", 0, above))):header_end]

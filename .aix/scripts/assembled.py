@@ -9,36 +9,42 @@ from securityrules import ACCEPT
 
 REACH = 40   # lines between the assembly and the use that are still one method
 STRING = r"[fFrb]*(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|`(?:[^`\\]|\\.)*`)"
-ASSIGN = re.compile(r"^\s*(?:(?:const|let|var|val|final|String|var)\s+)?(\w+)(?:\s*:\s*[\w<>\[\]]+)?\s*=\s*(.+?)\s*;?\s*$")
-ASSEMBLED = re.compile(r"\bf\"|\bf'|\.format\(|String\.format\(|\bformat!\(|\$\{|" + STRING + r"\s*(?:\+|%)|\+\s*" + STRING)
+ASSIGN = re.compile(r"^\s*(?:(?:const|let|var|val|final|String|string)\s+)?(\w+)(?:\s*:\s*[\w<>\[\]]+)?\s*=\s*(.+?)\s*;?\s*$")
+ASSEMBLED = re.compile(r"\bf\"|\bf'|\.format\(|String\.format\(|\bformat!\(|\$\{|\$@?\"|" + STRING + r"\s*(?:\+|%)|\+\s*" + STRING)
 KIND_OF = (("sql", re.compile(r"^\s*(?:SELECT|INSERT|UPDATE|DELETE|WITH)\b", re.I)), ("html", re.compile(r"<\w")),
            ("template", re.compile(r"\{\{|\{%")), ("url", re.compile(r"^\s*https?://|^\s*//")), ("path", re.compile(r"[/\\]")))
 PATH_BUILDERS = re.compile(r"os\.path\.join\(|path\.join\(|Paths\.get\(|Path::new\(|PathBuf::from\(")
-LANGS = ("py", "js", "java", "rust")   # the languages the sink table knows
+LANGS = ("py", "js", "java", "rust", "cs")   # the languages the sink table knows
 SINKS = {  # kind -> (row, cwe, title, advice, {lang: sink regex; `name` is the variable})
     "shell": ("VUL-INJ-002", "CWE-78", "command assembled from strings, run with a shell below", "argument list without a shell; validate each argument",
               {"py": r"(?:os\.system|os\.popen)\([^;]*\b{name}\b|subprocess\.\w+\([^;]*\b{name}\b[^;]*shell\s*=\s*True",
                "js": r"\bexec(?:Sync)?\([^;]*\b{name}\b|\bspawn(?:Sync)?\([^;]*\b{name}\b[^;]*shell\s*:\s*true",
                "java": r"(?:Runtime\.getRuntime\(\)\.exec|new ProcessBuilder)\([^;]*\b{name}\b",
-               "rust": r"Command::new\([^)]*\)[^;]*\"-c\"[^;]*\.arg\(\s*&?{name}\b"}),
+               "rust": r"Command::new\([^)]*\)[^;]*\"-c\"[^;]*\.arg\(\s*&?{name}\b",
+               "cs": r"(?:Process\.Start|new ProcessStartInfo)\([^;]*\b{name}\b|\b(?:FileName|Arguments)\s*=\s*{name}\b"}),
     "eval": ("VUL-INJ-002", "CWE-95", "code assembled from strings, evaluated below", "never eval assembled code; a dispatch table",
-             {"py": r"\b(?:eval|exec)\(\s*{name}\b", "js": r"(?:\beval|new Function)\(\s*{name}\b", "java": r"\.eval\(\s*{name}\b", "rust": r"(?!)"}),
+             {"py": r"\b(?:eval|exec)\(\s*{name}\b", "js": r"(?:\beval|new Function)\(\s*{name}\b", "java": r"\.eval\(\s*{name}\b", "rust": r"(?!)",
+              "cs": r"CSharpScript\.(?:EvaluateAsync|RunAsync|Create)(?:<[^<>()]*>)?\(\s*{name}\b"}),
     "path": ("VUL-INJ-002", "CWE-22", "path assembled from strings, opened below", "resolve against a base directory and reject anything outside it",
              {"py": r"(?:\bopen|send_file|os\.remove|os\.unlink|shutil\.\w+|Path)\(\s*{name}\b",
               "js": r"(?:\bfs(?:\.promises)?\.\w+|\b(?:readFile|writeFile|readdir|unlink|createReadStream|createWriteStream)(?:Sync)?|\.sendFile)\(\s*{name}\b",
               "java": r"(?:new File|Files\.\w+|Paths\.get|new FileInputStream|new FileOutputStream|new FileReader)\(\s*{name}\b",
-              "rust": r"(?:File::open|File::create|fs::\w+|Path::new)\(\s*&?{name}\b"}),
+              "rust": r"(?:File::open|File::create|fs::\w+|Path::new)\(\s*&?{name}\b",
+              "cs": r"(?:\bFile\.\w+|\bDirectory\.\w+|new FileStream|new StreamReader|new StreamWriter|new FileInfo|PhysicalFile)\(\s*{name}\b"}),
     "html": ("VUL-WEB-001", "CWE-79", "HTML assembled from strings, sent below", "escape on output; never build HTML from values",
              {"py": r"(?:Markup|mark_safe|HttpResponse|render_template_string)\(\s*{name}\b",
               "js": r"\.innerHTML\s*=\s*{name}\b|(?:\.send|document\.write|\.insertAdjacentHTML)\([^;]*\b{name}\b",
-              "java": r"getWriter\(\)\.(?:print|println|write)\(\s*{name}\b", "rust": r"Html\(\s*{name}\b"}),
+              "java": r"getWriter\(\)\.(?:print|println|write)\(\s*{name}\b", "rust": r"Html\(\s*{name}\b",
+              "cs": r"(?:Html\.Raw|new HtmlString|new MarkupString|\bContent|Response\.Write(?:Async)?)\(\s*{name}\b"}),
     "template": ("VUL-INJ-002", "CWE-1336", "template assembled from strings, rendered below", "render a file template with a context",
-                 {"py": r"(?:Template|render_template_string|from_string)\(\s*{name}\b", "js": r"\.compile\(\s*{name}\b", "java": r"(?!)", "rust": r"(?!)"}),
+                 {"py": r"(?:Template|render_template_string|from_string)\(\s*{name}\b", "js": r"\.compile\(\s*{name}\b", "java": r"(?!)", "rust": r"(?!)", "cs": r"(?!)"}),
     "url": ("VUL-INPUT-001", "CWE-918", "URL assembled from strings, requested below", "allow-list hosts; block private ranges and redirects",
             {"py": r"(?:requests\.\w+|urlopen|httpx\.\w+)\(\s*{name}\b", "js": r"(?:\bfetch|axios(?:\.\w+)?|https?\.(?:get|request))\(\s*{name}\b",
-             "java": r"(?:new URL|URI\.create|\.uri)\(\s*{name}\b", "rust": r"(?:reqwest::get|reqwest::blocking::get|Client::new\(\)\.get)\(\s*&?{name}\b"}),
+             "java": r"(?:new URL|URI\.create|\.uri)\(\s*{name}\b", "rust": r"(?:reqwest::get|reqwest::blocking::get|Client::new\(\)\.get)\(\s*&?{name}\b",
+             "cs": r"(?:new Uri|\.Get(?:String|Stream|ByteArray)?Async|\.PostAsync|WebRequest\.Create|new HttpRequestMessage\([^,;]*,)\(?\s*{name}\b"}),
     "sql": ("VUL-INJ-001", "CWE-89", "SQL built from strings, executed below", "PreparedStatement / parameters with ? placeholders; never concatenate values into the statement",
-            {lang: r"(?:createQuery|createNativeQuery|executeQuery|executeUpdate|execute|prepareStatement|query|raw|exec)\(\s*{name}\b" for lang in ("py", "js", "java", "rust")}),
+            {lang: r"(?:createQuery|createNativeQuery|executeQuery|executeUpdate|execute|prepareStatement|query|raw|exec)\(\s*{name}\b" for lang in ("py", "js", "java", "rust")}
+            | {"cs": r"(?:ExecuteSqlRaw(?:Async)?|FromSqlRaw|SqlQueryRaw|SqlQuery|ExecuteSqlCommand\w*|new \w*(?:Command|DataAdapter)|\.(?:Query|Execute)\w*(?:<[^<>()]*>)?)\(\s*{name}\b|\bCommandText\s*=\s*{name}\b"}),
 }
 
 
@@ -51,7 +57,8 @@ def exempt(f) -> bool:
     return f.name in TOOLING or "scripts" in f.parts[:-1] or f.name.endswith((".config.js", ".config.ts", ".config.mjs"))
 
 
-INTERPOLATED = re.compile(r"\$\{([^}]*)\}|\{([A-Za-z_]\w*)(?::[^}]*)?\}")
+VERBATIM = re.compile(r"\$@\"|@\$?\"")
+INTERPOLATED = re.compile(r"\$\{([^}]*)\}|\{([A-Za-z_][\w.]*)(?::[^}]*)?\}")
 
 
 def from_values(rhs: str) -> bool:
@@ -105,7 +112,7 @@ def _statement(lines: list, i: int, clean) -> str:
         if not text.endswith(("=", "+", "(", ",")):
             break
         text += " " + clean(lines[j]).strip()
-    return text
+    return text + '"' if VERBATIM.search(text) and text.count('"') % 2 else text   # a C# verbatim string that goes on below
 
 
 def findings(f, lines: list, lang: str, clean) -> list:

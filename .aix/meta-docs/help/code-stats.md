@@ -15,4 +15,4 @@ Reading it: a healthy code base is right-skewed with a short tail: most function
 a handful of large ones you can name. A fat tail or a high sd means size is not being managed; the offender
 lists say where to start (`aix code style FILE:FUNCTION` for the card, skill refactor-readability to fix).
 --metric switches the whole view to cognitive or cyclomatic complexity, nesting depth or parameter count.
---report writes docs/tests/code-stats.md. Python exact; JS/TS, Rust, Java approximate (as in aix code style).
+--report writes docs/tests/code-stats.md. Python exact; JS/TS, Rust, Java, ABAP and C# approximate (as in aix code style).

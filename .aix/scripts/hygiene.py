@@ -16,6 +16,7 @@ STRINGS_COMMENTS_JS = re.compile(COMMENTS + "|" + STRINGS_JS, re.S)
 INTERPOLATED = re.compile(r"\$\{([^}]*)\}|\{([A-Za-z_]\w*)(?::[^}]*)?\}")   # `${expr}` (JS), `{name}` (Rust format!, Python f-strings)
 JSX_TAG = re.compile(r"(?<![\w>])<[a-zA-Z][\w.]*(?:\s[^<>]*)?/?>|</")   # a tag, not a generic (`Array<string>` follows a word)
 CALLBACK_PARAMS = {"req", "res", "next", "err", "error", "event", "ctx", "context", "done", "callback", "cb", "reject", "resolve"}
+HANDLER_PARAMS = {"sender", "e", "args", "cancellationToken", "stoppingToken"}   # C#: a delegate's signature dictates them
 MUTABLE_CALLS = {"list", "dict", "set", "bytearray", "defaultdict", "OrderedDict", "deque"}
 RE_EXPORT_FILES = ("__init__.py", "index.ts", "index.tsx", "index.js", "mod.rs", "lib.rs", "compat.py", "_compat.py", "compat.ts", "compat.js")
 NOT_IMPLEMENTED = re.compile(r"raise NotImplementedError|throw new UnsupportedOperationException|todo!\(|unimplemented!\(|^\s*(?:pass|\.\.\.)\s*$")
@@ -176,9 +177,10 @@ IMPORTS = {
     "java": re.compile(r"^[ \t]*import\s+(?:static\s+)?[\w.]*\.(\w+)\s*;", re.M),
 }
 DECLARE = {"js": re.compile(r"\b(?:const|let|var)\s+(\w+)\s*="), "rust": re.compile(r"(?<!if )(?<!while )\blet\s+(?:mut\s+)?([a-z_]\w*)\s*(?::\s*[^=:][^=]*)?=(?!=)"),   # a binding, not an `if let` pattern
-           "java": re.compile(r"(?:^|[;{])\s*(?:final\s+)?(?:[A-Z]\w*(?:<[^>]*>)?|int|long|short|byte|char|boolean|double|float|var)(?:\[\])*\s+(\w+)\s*=(?!=)", re.M)}
+           "java": re.compile(r"(?:^|[;{])\s*(?:final\s+)?(?:[A-Z]\w*(?:<[^>]*>)?|int|long|short|byte|char|boolean|double|float|var)(?:\[\])*\s+(\w+)\s*=(?!=)", re.M),
+           "csharp": re.compile(r"(?:^|[;{])\s*(?:[A-Z]\w*(?:<[^>]*>)?|int|long|short|byte|char|bool|double|float|decimal|string|object|var)(?:\[\])*\s+(\w+)\s*=(?!=)", re.M)}   # never `using var`: it is there to be disposed
 SWALLOWED = {"js": re.compile(r"\bcatch\s*(?:\([^)]*\))?\s*\{(\s*)\}|\.catch\(\s*(?:\([^)]*\)|\w+)\s*=>\s*\{(\s*)\}\s*\)"),
-             "java": re.compile(r"\bcatch\s*\([^)]*\)\s*\{(\s*)\}"), "rust": re.compile(r"(?!)")}
+             "java": re.compile(r"\bcatch\s*\([^)]*\)\s*\{(\s*)\}"), "csharp": re.compile(r"\bcatch\s*(?:\([^)]*\))?\s*\{(\s*)\}"), "rust": re.compile(r"(?!)")}
 BUGS = {"js": (re.compile(r"\b(?:if|while)\s*\(((?:[^()]|\([^()]*\))*)\)"), "bug: assignment inside a condition"),
         "java": (re.compile(r"\"\"\s*[!=]=\s*\w|\b\w+\s*[!=]=\s*\"\""), "bug: `==` compares String references, not text: use equals()")}   # strings are `""` by then
 
@@ -241,6 +243,8 @@ def _public_method(fx: dict) -> bool:
     head = fx["src_head"]
     if fx["lang"] == "java":
         return "private" not in head
+    if fx["lang"] == "csharp":
+        return bool(re.search(r"\b(?:public|protected|internal)\b", head))   # a C# member without a modifier is private
     if fx["lang"] == "rust":
         return head.lstrip().startswith("pub") or "self" in head
     return not re.search(r"\bfunction\b|=>|=", head)   # JS shorthand method inside a class or object
@@ -255,7 +259,7 @@ def _unused_params_tokens(fx: dict, params: list, inner: str) -> list:
     """JS callback names (req, res, next, err, event, ...) are positional by convention and never reported."""
     if _keeps_its_parameters(fx, inner):
         return []
-    skip = {"self", "this"} | (CALLBACK_PARAMS if fx["lang"] == "js" else set())
+    skip = {"self", "this"} | {"js": CALLBACK_PARAMS, "csharp": HANDLER_PARAMS}.get(fx["lang"], set())
     plain = [p for p in params if p not in skip and not p.startswith(("{", "["))]   # a destructured parameter is a pattern, not a name
     reads = {p for p in plain if _read_in(p, inner)}
     return [(fx["line"], f"leftover: parameter `{p}` of `{fx['fname']}` is never read") for p in trailing_unused(plain, reads)]

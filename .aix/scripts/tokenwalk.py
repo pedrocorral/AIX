@@ -2,9 +2,12 @@
 import re
 
 TOKEN_RX = re.compile(r"\{|\}|;|=>|\b(if|for|while|switch|catch|match|loop|else|try|finally|synchronized)\b|&&|\|\||\?\?|\?(?![.?:])")   # `?.` and `x?: T` are not branches
+CSHARP_RX = re.compile(r"\{|\}|;|=>|\b(if|for|while|switch|catch|else|try|finally|using|lock|fixed|checked|unchecked|unsafe|and|or)\b|&&|\|\||\?\?|\?(?![.?])")
+# C# on its shaped text (csharpunits): `foreach` is written `for`, `match` and `loop` are plain names, `using`, `lock`, `fixed`,
+# `checked` and `unsafe` open blocks that are no nesting level, `and` and `or` join patterns as `&&` and `||` join conditions
 BRANCH_WORDS = ("if", "for", "while", "switch", "catch", "match", "loop")
-FLAT_BLOCKS = ("try", "finally", "synchronized")   # their brace is not a nesting level (Campbell 2017: catch is, try is not)
-OPERATORS = ("&&", "||", "??")
+FLAT_BLOCKS = ("try", "finally", "synchronized", "using", "lock", "fixed", "checked", "unchecked", "unsafe")   # their brace is not a nesting level (Campbell 2017: catch is, try is not)
+OPERATORS = ("&&", "||", "??", "and", "or")
 
 
 class _TokenWalk:
@@ -18,8 +21,8 @@ class _TokenWalk:
 
     def feed(self, tok: str, line: int):
         after_else, self.after_else = self.after_else, False
-        if tok == "?" and self.lang == "rust":
-            return   # Rust's `?` propagates an error, it is not a ternary (benchmark section 16)
+        if self._shorthand(tok):
+            return
         if tok == "=>":
             self.flat = self.lang == "rust"   # a `match` arm's block is not a level of its own: the `match` is the level
             return
@@ -33,6 +36,14 @@ class _TokenWalk:
             self._branch(tok, line, after_else)
         else:
             self._operator(tok, line)
+
+    def _shorthand(self, tok: str) -> bool:
+        """An operator that is no break in the flow: Rust's `?` propagates an error, it is not a ternary (benchmark
+        section 16); C#'s `??` is a path for McCabe and shorthand for Campbell, who leaves null-coalescing out."""
+        if tok == "??" and self.lang == "csharp":
+            self.cyc += 1
+            return True
+        return tok == "?" and self.lang == "rust"
 
     def _operator(self, tok: str, line: int):
         """`&&`, `||`, `??`, `?` and `else`: cyclomatic counts each operator, cognitive one per run of like operators."""

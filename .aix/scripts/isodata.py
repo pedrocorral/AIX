@@ -9,7 +9,7 @@ Two checks, both reported as DATA findings:
              `stays_in` (or a part of one): the data left its boundary
   sink       a field reaching a sink, anywhere: a logger, print, or an outbound HTTP call (`never_to`, all three
              when absent). Python follows the value through local assignments in the function (the taint walk
-             reversed: the source is the field, the sink is where it must never go); JS/TS, Java and Rust read the
+             reversed: the source is the field, the sink is where it must never go); JS/TS, Java, Rust and C# read the
              statement (the field and the sink in one call).
 Comments never count. A field name that is also an everyday word (`id`, `name`) makes noise: name the fields as
 the data model names them (field-dictionary.md)."""
@@ -28,9 +28,9 @@ SINK_CALLS = {
 }
 LOG_RECEIVER = re.compile(r"(?:^|\.)(?:logging|logger|log|_log|_logger|LOG|LOGGER|console)\.")
 BRACE_SINKS = {
-    "logs": re.compile(r"\b(?:console\.(?:log|info|warn|error|debug|trace)|(?:log|logger|LOG|LOGGER|_log)\.(?:info|debug|warn|warning|error|trace|fatal)|(?:info|debug|warn|error|trace)!)\s*\("),
-    "http": re.compile(r"\b(?:fetch|axios(?:\.\w+)?|http\.request|https\.request|\.send|\.post|\.put|\.patch|reqwest::\w+(?:::\w+)*|HttpRequest\.newBuilder)\s*\("),
-    "print": re.compile(r"\b(?:System\.(?:out|err)\.print\w*|println!|eprintln!|print!|eprint!|process\.stdout\.write)\s*\("),
+    "logs": re.compile(r"\b(?:console\.(?:log|info|warn|error|debug|trace)|(?:log|logger|LOG|LOGGER|_log)\.(?:info|debug|warn|warning|error|trace|fatal)|(?:info|debug|warn|error|trace)!|(?:[lL]og|_?[lL]ogger|_log)\.(?:Log(?:Trace|Debug|Information|Warning|Error|Critical)?|Verbose|Debug|Information|Warning|Error|Fatal))\s*\("),
+    "http": re.compile(r"\b(?:fetch|axios(?:\.\w+)?|http\.request|https\.request|\.send|\.post|\.put|\.patch|reqwest::\w+(?:::\w+)*|HttpRequest\.newBuilder|\.(?:Post|Put|Patch|Send)(?:AsJson)?Async)\s*\("),
+    "print": re.compile(r"\b(?:System\.(?:out|err)\.print\w*|println!|eprintln!|print!|eprint!|process\.stdout\.write|(?:Console|Debug|Trace)\.Write(?:Line)?)\s*\("),
 }
 
 
@@ -61,8 +61,8 @@ def code_of(f: Path) -> str:
     lang = EXT.get(f.suffix)
     if lang == "python":
         return _python_code(text)
-    if lang in ("js", "java", "rust"):
-        return strip_comments(text, lang, keep_lines=True)
+    if lang in ("js", "java", "rust", "csharp"):
+        return strip_comments(text, "java" if lang == "csharp" else lang, keep_lines=True)   # C# comments are Java's
     if lang == "abap":
         return "\n".join(re.sub(r'".*$', "", l) if not l.lstrip().startswith("*") else "" for l in text.splitlines())
     return text
@@ -203,6 +203,6 @@ def sinks(d, files: list, root: Path) -> list:
         for f in files:
             lang = EXT.get(Path(f).suffix)
             text = (root / f).read_text(encoding="utf-8", errors="replace")
-            hits = _python_sinks(text, set(fields), kinds) if lang == "python" else _brace_sinks(code_of(root / f), fields, kinds) if lang in ("js", "java", "rust") else []
+            hits = _python_sinks(text, set(fields), kinds) if lang == "python" else _brace_sinks(code_of(root / f), fields, kinds) if lang in ("js", "java", "rust", "csharp") else []
             out += [(f, line, f"`{field}` ({name} data) reaches {kind}: {call}(...)") for line, field, kind, call in hits]
     return out

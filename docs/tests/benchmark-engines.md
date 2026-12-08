@@ -1418,6 +1418,208 @@ Both catch what both wrote. The frontier catches the package nobody listed (it l
 persistence, whoever they are), and the fingerprint catches the agent that edits its own rules. import-linter remains
 a good Python-only tool for a team that keeps its source lists current by hand.
 
+### 32. C# units in `aix code style` vs Roslyn (2.23.18, run on 2026-12-08)
+
+C# is read without a parser (`csharplex.py`, `csharpunits.py`). The referee is Roslyn, the compiler's own parser,
+taken from the .NET SDK 10.0.404 in BENCH_DIR (`tests/benchmark/csharp`, nothing to restore). Both sides list every
+unit of a file by the line of its name, with its parameters, the kit's branch count (1 + if, loops, switch, catch,
+`&&`, `||`, `??`, `?:`) and its deepest block; `tests/benchmark/csharpstyle.py` prints every difference.
+
+| files | what they are | files | units (Roslyn) | units (kit) | identical in all four numbers |
+|---|---|---|---|---|---|
+| SDK templates | the 21 C# projects `dotnet new` writes (webapi, mvc, blazor, worker, grpc, xunit, nunit, mstest, winforms, wpf, ...) | 50 | 47 | 47 | 47 |
+| DotZLib | zlib's .NET wrapper (C# 1 style, `contrib/dotzlib`) | 8 | 66 | 66 | 66 |
+| Scilab examples | `call_scilab` .NET examples | 5 | 31 | 31 | 31 |
+| hard constructs | written for this run: records, primary constructors, operators, indexers, event accessors, local functions, switch and `with` expressions, patterns, raw and interpolated strings, LINQ, `unsafe`, top-level statements | 2 | 50 | 50 | 50 |
+| the fixture | `tests/fixtures/csharp-app` | 5 | 11 | 11 | 11 |
+| total | | 70 | 205 | 205 | 205 |
+
+No unit missed, none invented, no number different. Left apart: one DotZLib file with `#if` (Roslyn reads the branch
+no symbol selects, the kit the first one) and 27 files of a code generator that are templates with `${...}`
+placeholders (Roslyn reports syntax errors).
+
+What this does not say. The files are what a machine without a C# project holds: 205 units, most of them short. No
+large application was read, so the long tail of real code (generated partial classes, preprocessor-heavy libraries,
+unusual formatting) is untested. Roslyn settles what the units are and how many branches and blocks each has; it
+does not settle the definitions. Cognitive complexity is not compared here: the kit applies Campbell's rules as for
+Java; SonarAnalyzer.CSharp is the reference to run next, on real projects.
+
+### 33. C# on real projects: units vs Roslyn, complexity vs SonarAnalyzer.CSharp (2.23.18, run on 2026-12-08)
+
+Section 32 read what a machine without a C# project holds. Here five projects, cloned at a fixed commit into
+`~/.cache/aix/extended`: MediatR v12.4.1 (fb30902), Dapper 2.1.35 (360367c), Newtonsoft.Json 13.0.3 (0a2e291),
+eShop (main, f75cb1d) and WebGoat.NET (master, df29d6f). Files with `#if` are no longer left apart: the referee
+rewrites every condition so that Roslyn reads the first branch, as the kit does.
+
+Units, parameters, paths and deepest block against Roslyn (`tests/benchmark/csharpstyle.py FOLDER`):
+
+| project | files | units (Roslyn) | units (kit) | identical in all four numbers |
+|---|---|---|---|---|
+| MediatR | 114 | 581 | 581 | 581 |
+| Dapper | 151 | 1689 | 1689 | 1689 |
+| Newtonsoft.Json | 930 | 8017 | 8017 | 8017 |
+| eShop | 536 | 1336 | 1336 | 1336 |
+| WebGoat.NET | 54 | 154 | 154 | 154 |
+| total | 1785 | 11777 | 11777 | 11777 |
+
+The first run was not identical. What the projects showed, each fixed and under test: a byte order mark hid the first
+token of a file (whole files without units); a name on the line after its return type got the wrong line; commas
+and parentheses of an attribute inside a parameter list counted as parameters; a local function returning `T?` was
+missed; a verbatim string over several lines moved the line numbers of what follows (236 units in Dapper); an
+initialiser of 6,000 rows took 20 s (0.1 s now).
+
+Complexity against SonarAnalyzer.CSharp 10.38.0.16364 (`--sonar`: S3776 cognitive and S1541 cyclomatic, both
+thresholds at their lowest so every unit is reported, run through Roslyn's `CompilationWithAnalyzers`):
+
+| project | units | cognitive: same | over 15: both / kit only / Sonar only | cyclomatic: same | over 10: both / kit only / Sonar only |
+|---|---|---|---|---|---|
+| MediatR | 581 | 572 (98.5 %) | 3 / 0 / 0 | 557 (95.9 %) | 5 / 0 / 0 |
+| Dapper | 1689 | 1648 (97.6 %) | 22 / 0 / 4 | 1552 (91.9 %) | 35 / 0 / 0 |
+| Newtonsoft.Json | 8017 | 7776 (97.0 %) | 144 / 4 / 5 | 7788 (97.1 %) | 181 / 2 / 5 |
+| eShop | 1337 | 1277 (95.5 %) | 5 / 0 / 0 | 1201 (89.8 %) | 9 / 0 / 5 |
+| WebGoat.NET | 154 | 153 (99.4 %) | 1 / 0 / 0 | 139 (90.3 %) | 1 / 0 / 1 |
+| total | 11778 | 11426 (97.0 %) | 175 / 4 / 9 | 11237 (95.4 %) | 231 / 2 / 11 |
+
+Before this release the kit counted a switch once in cyclomatic and `??` in cognitive: 94.5 % and 93.8 % the same,
+and 64 units over 10 for Sonar only. Three definitions changed after reading the differences one construct at a
+time (a file of 42 units, one construct each):
+
+- Cyclomatic counts each `case` label and each arm of a switch expression, not the switch. McCabe counts the ways
+  through, Sonar does, and so does the kit in Python and ABAP.
+- `and` and `or` in a pattern count as `&&` and `||` in both metrics.
+- Cognitive leaves `??` and `??=` out: Campbell names null-coalescing as shorthand. Cyclomatic keeps it.
+
+What still differs, by design or by approximation:
+
+| construct | kit | Sonar | why it stays |
+|---|---|---|---|
+| a ternary inside a block or another ternary | +1 | +1 and the nesting | the token reader scores `?:` flat in every brace language; the largest cognitive differences (a `switch` of ternaries: 27 against 63) |
+| a branch inside a lambda | no extra nesting | +1 nesting | the same reader; a lambda is not a block here |
+| a local function | its own unit, its own numbers | counted inside its parent, nested | the kit judges each function a reader can name; the parent is then lower here |
+| `?.` | no path | +1 cyclomatic | McCabe's paths are the kit's rule in every language; `?.` is shorthand |
+| `catch` | +1 cyclomatic | none | a `catch` is a path |
+| `goto`, recursion | none | +1 cognitive each | not read |
+| generated code (protobuf `Basket.cs`, a typed DataSet) | measured | not reported | Sonar skips files it takes for generated; the kit skips by file name (`*.g.cs`, `*.designer.cs`) |
+| conversion operators `operator T?` | measured | reported at another line | pairing by line, not a difference in the number |
+
+What this does not say. Same number is the measure, and where the two differ nobody settled who is right: the
+table above gives the reason, not a verdict. The 13 units over 15 on one side only were not read one by one. Newtonsoft.Json
+has `#if` in 515 files and both sides read the first branch, which is not always the branch a build compiles.
+
+### 34. C# dependencies in `aix code graph` vs Roslyn's semantic model (2.23.18, run on 2026-12-08)
+
+C# has no import of a file. `csharpedges.py` reads an edge from what the code names: a type whose namespace the
+file can see, an extension method it calls, a full name. The referee is the compiler (`tests/benchmark/csharp/Edges.cs`):
+every project of a repository is one compilation, built with the references between projects the kit read from
+the `.csproj` files and against the runtime's own assemblies; every name of every file is bound, and a symbol the
+repository declares gives an edge to the file that declares it. The referee says how it found each edge: the file
+names a type (or calls its constructor), calls an extension method, or only uses a member (a method, a property, a
+field) of a type it never names. Both sides are compared between the nodes of the kit's graph (the files of a
+partial type are one node). The five projects of section 33, `tests/benchmark/csharpgraph.py FOLDER`:
+
+| project | files | nodes | Roslyn: type named | kit has | Roslyn: extension | kit has | Roslyn: member only | kit has | kit's edges | kit only |
+|---|---|---|---|---|---|---|---|---|---|---|
+| MediatR | 114 | 114 | 397 | 397 | 1 | 1 | 24 | 0 | 475 | 77 |
+| Dapper | 151 | 122 | 240 | 238 | 19 | 19 | 0 | 0 | 307 | 50 |
+| Newtonsoft.Json | 930 | 917 | 4250 | 4241 | 176 | 176 | 177 | 8 | 5006 | 581 |
+| eShop | 536 | 535 | 1018 | 1007 | 18 | 18 | 62 | 0 | 1113 | 88 |
+| WebGoat.NET | 54 | 54 | 118 | 115 | 1 | 1 | 2 | 0 | 121 | 5 |
+| total | 1785 | 1742 | 6023 | 5998 (99.6 %) | 215 | 215 | 265 | 8 | 7022 | 801 (11.4 %) |
+
+What the first runs showed, each fixed and under test: the files of a partial type named each other (a cycle
+between the 20 files of Dapper's `SqlMapper`: one node now); a nested type counted as visible everywhere (every test
+class with its own `Ping`); a member named like a type was read as the type (`item.CatalogBrand`); a `Post` declared
+in two projects gave two edges (the nearest project now); attributes without their suffix and names written from a
+namespace the file is in were missed; an extension method returning a tuple was not seen.
+
+The kit misses 25 edges where the compiler finds a type named. Six were read: types the compiler infers and the
+file never writes (a deconstructed `foreach (var (item, index) in ...)`, the `Program` class of top-level statements
+named by a functional test). The other 19 (nine in Newtonsoft.Json's tests) are listed by the script and were not
+diagnosed. The 257 member-only edges are missed by design: the file writes `order.Total` and no type.
+
+The 801 edges only the kit has were read on the first dozen of each project, not all. Three kinds were seen: a call
+on a type from a NuGet package (`services.AddMediatR(...)`: the referee compiles without packages, so the call binds
+to nothing and its extension method is no edge there; the kit is right); a type the repository declares and its
+project takes as a package (MediatR.Contracts in MediatR); and names the kit matches too widely: a project type
+called `Name` or `Test` next to a property `Name = ...` in an initialiser or NUnit's `[Test]`, a type declared once
+per platform folder. How the 801 divide among the three was not counted, so the precision of the kit's edges is
+between 88.6 % and 100 % and this run does not say where.
+
+Function level, dead code and clones were run on the same projects without a referee: no crash, the longest run
+20.8 s (clones on Newtonsoft.Json, 4,775 units). Dead modules were read on eShop: of 50 candidates, seven were
+searched by name in every `.cs`, `.xaml`, `.razor` and `.cshtml` file and none is named outside its own file. The
+call graph has no referee yet: its "resolved calls" counts the calls whose receiver the kit took for project code,
+which is not all the calls the compiler would bind.
+
+### 35. C# in `aix code security` and the taint paths vs SonarAnalyzer.CSharp (2.23.18, run on 2026-12-08)
+
+The referee is the open SonarAnalyzer.CSharp 10.38 with 31 of its security rules and hotspots switched on
+(`tests/benchmark/csharp/Security.cs`). Every `.cs` file of a repository is compiled together against the shared
+frameworks of the SDK (.NET and ASP.NET Core), without NuGet packages: a rule that needs a type of a package
+(JwtBearer, Json.NET) stays silent, so Sonar's silence on those is not a verdict. The open analyzer has no taint
+engine. A finding of Sonar counts as found when the kit has the same weakness in the same file within three lines.
+The five projects of section 33, `tests/benchmark/csharpsecurity.py FOLDER`:
+
+| Sonar rule | weakness | Sonar | kit has | where |
+|---|---|---|---|---|
+| S2245 pseudorandom | CWE-338 | 9 | 9 | WebGoat.NET 3, Dapper 6 |
+| S2077 SQL formatting | CWE-89 | 11 | 8 | Dapper |
+| S2068 password in code | CWE-798 | 2 | 2 | Dapper, Newtonsoft.Json |
+| S4502 anti-forgery off | CWE-352 | 1 | 1 | WebGoat.NET |
+| total, rules the kit has | | 23 | 20 | |
+| S5332 `http://` literal | no kit rule | 99 | - | 88 in Newtonsoft.Json's tests (schema and sample URLs) |
+| S6444 regex without timeout | no kit rule | 20 | - | |
+| S4036 command through PATH | no kit rule | 2 | - | MediatR's benchmarks |
+| S5443 public temp folder | no kit rule | 1 | - | |
+
+The three SQL findings the kit misses are in Dapper's tests: a statement whose `+` starts the next line, and two
+verbatim strings whose `SELECT` is on their second line. The first run also missed the password of a connection
+string (`"...user id=SYSDBA;password=masterkey"`): a rule now, which found two more in the same tests.
+
+What only the kit has, of the weaknesses Sonar has a rule for:
+
+| project | kit only | what |
+|---|---|---|
+| WebGoat.NET | 4 | `Cookie.HttpOnly = false`; the SQL injection of `OrderRepository` (three lines: one by the assembled rule, two by taint) |
+| eShop | 4 | `ValidateAudience = false`; three literals the kit's general secret rule matches, not read one by one |
+| Dapper | 12 | nine in Dapper.Rainbow, SQL with the table name interpolated (`$"select * from {TableName}"`: a name the code holds, not input; a rule cannot tell); three in tests |
+| Newtonsoft.Json | 110 | `TypeNameHandling` other than `None`, all in the library's own tests, tagged `[test]` |
+
+The taint walk has no referee here. It was read by hand on WebGoat.NET, which is vulnerable by design: it reports
+the SQL injection of the checkout (the action's `model`, through `new Order { ShipName = model.ShipTarget, ... }` and
+`_orderRepository.CreateOrder(order)`, into `command.CommandText = sql` at two places) and two open redirects
+(`Redirect(model.ReturnUrl)`, `Redirect(carrier)`); the four are real. WebGoat.NET's other lessons were not checked
+against a list, so what the walk misses there is not known. On eShop it reported four redirects in the
+IdentityServer quickstart; three follow a `Url.IsLocalUrl` or `GetAuthorizationContextAsync` check of the same
+value and are no longer reported, the fourth (`Redirect(result.RedirectUri)`, validated inside `ProcessConsent`)
+still is: a false positive the walk cannot see. Dapper, MediatR and Newtonsoft.Json: no taint finding, as
+expected of libraries with no request input. Longest run: 42 s (taint on Newtonsoft.Json, 930 files).
+
+### 36. NuGet in `aix code vulnerabilities --cve` vs the SDK's audit (2.23.18, run on 2026-12-08)
+
+The referee is the .NET SDK 10.0.404: `dotnet list package --vulnerable --include-transitive`, which asks
+nuget.org for the advisories of every restored package. The kit reads the same tree from `packages.lock.json`
+(or `obj/project.assets.json`) and asks OSV. Two projects written for this run and restored with the SDK, outside
+the repository: one with two direct packages, one with the 12 packages WebGoat.NET's project declares.
+
+| project | packages after restore | SDK: vulnerable packages | kit has | kit only |
+|---|---|---|---|---|
+| Newtonsoft.Json 12.0.1 + Microsoft.Extensions.Logging 8.0.0 | 7 | 1 | 1 | 0 |
+| the 12 packages of WebGoat.NET | 235 | 7 | 7 | 0 |
+
+The seven: NuGet.Packaging 6.6.1, SQLitePCLRaw.lib.e_sqlite3 2.1.4, System.Data.SqlClient 4.8.3, System.Formats.Asn1
+5.0.0, System.Net.Http 4.3.0, System.Text.Json 7.0.0, System.Text.RegularExpressions 4.3.0. The same advisory ids on
+both sides; for System.Data.SqlClient the kit lists a second advisory (GHSA-98g6-xh36-x2p7) the SDK's table does
+not show.
+
+Without a restore the kit reads the 12 direct lines of `WebGoat.NET.csproj` and finds one of the seven
+(System.Data.SqlClient): the other six are pulled in, and deps.dev has no dependency graph for NuGet to resolve
+them. The report says so ("1 .NET project(s) with their direct packages only") and how to get the rest. On the
+other projects of section 33, read as they are (none restored, none with a lock file): eShop 117 direct packages
+from 25 projects through `Directory.Packages.props`, 0 vulnerable; MediatR 37, Dapper 54, Newtonsoft.Json 74 direct
+packages read, not queried in this run. Licences were read from the packages folder of the first restore: 8 of 8
+(Dapper Apache-2.0, the others MIT).
+
 ## Where the numbers come from
 
 - `tests/benchmark/engines.py` copies each cached project, installs the kit into the copy, runs every tool, and writes
@@ -1437,6 +1639,17 @@ a good Python-only tool for a team that keeps its source lists current by hand.
   tarball in `BENCH_DIR/node`) with `tests/benchmark/style/eslint.config.mjs` at threshold 0, so every function comes
   back with its value and the runner applies the kit's limits to both sides. It writes
   `~/.cache/aix/benchmark/jsstyle-<project>.json` with the paired functions and every mismatch.
+- `tests/benchmark/csharpstyle.py FOLDER...` prints table 32: it builds `tests/benchmark/csharp` with
+  `BENCH_DIR/dotnet/dotnet` (the SDK from Microsoft's `dotnet-install.sh --channel LTS --install-dir BENCH_DIR/dotnet`)
+  into `BENCH_DIR/csharp-units`, runs it on every `.cs` file below the folders and compares with `stylemetrics`
+  (tables 32 and 33). With `--sonar` it prints the second table of 33: the same program loads
+  `BENCH_DIR/sonar-csharp/pkg/analyzers/SonarAnalyzer.CSharp.dll` (the SonarAnalyzer.CSharp NuGet package, a zip,
+  unpacked into `pkg`) and runs its two rules on each file.
+- `tests/benchmark/csharpsecurity.py FOLDER...` prints the counts of section 35 with the same program in its
+  `--security` mode (the Sonar rules listed in `Security.cs`) against `codesecurity.scan` and `csharptaint.taint`.
+- `tests/benchmark/csharpgraph.py FOLDER...` prints table 34 with the same program in its `--edges` mode: the kit's
+  `csharpedges` gives it each file with its project and the references between projects, it prints the files each
+  file's names bind to, and the script compares them with `csharpedges.module_edges` between the kit's nodes.
 - `tests/benchmark/javastyle.py` prints table 13: ours straight from `stylemetrics` on `src/main/java`, Checkstyle
   from `BENCH_DIR/checkstyle-all.jar` (the all-in-one jar of a GitHub release) with `tests/benchmark/style/checkstyle.xml`,
   PMD from `pmd-bin-<version>/` with `tests/benchmark/style/pmd.xml`; both configurations select the rows above at the kit's

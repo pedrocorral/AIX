@@ -9,6 +9,8 @@ records it with --accept and fails on a breaking change).
               an interface's methods are public
   Rust        `pub fn` (parameters), `pub struct|enum|trait|type|const|static|mod`
   ABAP        the PUBLIC SECTION methods of a class or interface (IMPORTING parameters)
+  C#          public and protected types, their public and protected methods, constructors and operators, and the
+              members of an interface (parameter types: overloads are separate names); properties are not read
 
 Breaking: a name removed, or a signature changed. Python and JS/TS allow a new parameter at the end that has a
 default or is optional; every other change of a signature breaks. Types inside signatures are not compared, except
@@ -24,7 +26,7 @@ def surface(f: Path) -> dict:
     """name -> signature of the public names of one file ({} for a file that does not parse)."""
     lang = EXT.get(f.suffix)
     text = f.read_text(encoding="utf-8", errors="replace")
-    return {"python": _python, "js": _js, "java": _java, "rust": _rust, "abap": _abap}.get(lang, lambda _t: {})(text)
+    return {"python": _python, "js": _js, "java": _java, "rust": _rust, "abap": _abap, "csharp": _csharp}.get(lang, lambda _t: {})(text)
 
 
 # ---- Python ---------------------------------------------------------------------------------------------------------
@@ -219,6 +221,38 @@ def _abap(text: str) -> dict:
         for m, info in cls.methods.items():
             if info["section"] == "PUBLIC" or cls.interface:
                 out[f"{name}=>{m}"] = "(" + ", ".join(info["importing"]) + ")"
+    return out
+
+
+# ---- C# -------------------------------------------------------------------------------------------------------------
+
+CSHARP_OPEN = re.compile(r"\b(?:public|protected)\b[^;{}()=]*?\b(class|struct|interface|enum|record)\s+(?:(?:struct|class)\s+)?@?(\w+)")
+CSHARP_INTERFACE = re.compile(r"\binterface\s+@?(\w+)[^{;]*\{")
+CSHARP_MEMBER = re.compile(r"(?<![\w.])(\w+)\s*(?:<[^<>()]*>)?\s*\(")
+CSHARP_TAIL = re.compile(r"\s*(?:where\b[^;{]*)?;")
+
+
+def _csharp_types(raw: str) -> str:
+    """`([FromBody] Order order, int page = 1)` -> `(Order, int)`: the types name the overload."""
+    types = []
+    for p in split_top(raw):
+        p = re.sub(r"\[[^\]]*\]\s*|=.*$", "", p, flags=re.S).strip()
+        if p:
+            types.append(re.sub(r"\s+", " ", p.rsplit(None, 1)[0]) if " " in p else p)
+    return "(" + ", ".join(types) + ")"
+
+
+def _csharp(text: str) -> dict:
+    import csharpedges, csharpunits
+    shaped, units = csharpunits.units(text)
+    out = {m.group(2): m.group(1) for m in CSHARP_OPEN.finditer(shaped)}
+    for unit in [u for u in units if u["callable"]]:
+        head = shaped[unit["declared"]:unit["brace"]]
+        if re.search(r"\b(?:public|protected)\b", head) and unit["name"].count(".") == 1:   # a member of a top-level type
+            out[f"{unit['name']}{_csharp_types(unit['params'][1:-1])}"] = "method"
+    for m in CSHARP_INTERFACE.finditer(shaped):
+        body = shaped[m.end():csharpedges._closing(shaped, m.end() - 1)]
+        out.update({f"{m.group(1)}.{h.group(1)}{_csharp_types(params)}": "method" for h, params in heads(CSHARP_MEMBER, body, CSHARP_TAIL)})
     return out
 
 

@@ -12,7 +12,7 @@ rest of `AGENTS.md` by hand: the next install rewrites it, and `aix doctor` tell
 
 **Scoped standards** apply on their own: always (`always: true`), or when the agent works on files matching their
 `applyTo` globs. The kit ships them as opt-in: `aix/frameworks/fastapi-backend`, `react-frontend`, `kedro-pipelines`,
-`aix/languages/python`, `typescript`, `java`, `rust`, `ridgun`, and `aix/tools/stable` (Ridgun's build tool), each a short list of decisions (version floor, toolchain that
+`aix/languages/python`, `typescript`, `java`, `csharp`, `rust`, `ridgun`, and `aix/tools/stable` (Ridgun's build tool), each a short list of decisions (version floor, toolchain that
 must pass, errors and logging, structure), meant to be replaced by your organisation's own.
 
 Each agent gets them in its own format: Copilot as `.github/instructions/aix-*.instructions.md`, Cursor as

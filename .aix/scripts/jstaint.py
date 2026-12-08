@@ -296,6 +296,17 @@ class _Walk:
         self.alias = {k: v for k, v in self.alias.items() if v[2] <= self.depth}
 
 
+def method_index(files: dict, methods) -> dict:
+    """(name, arity) -> [(file, lines, params, statements)] over every file ({file: (text, lines)}; `methods` reads
+    one file's): how a call reaches a method of another file (a controller's parameter into a service's SQL). By
+    name and arity, no types: a false join still needs a sink in the callee to show."""
+    index = {}
+    for file, (text, lines) in files.items():
+        for name, (params, statements) in methods(text, lines).items():
+            index.setdefault((name, len(params)), []).append((file, lines, params, statements))
+    return index
+
+
 JS_RULES = Rules(dict(sources=SOURCES, sinks=SINKS, assign_sinks=ASSIGN_SINKS, assign=ASSIGN, loop=LOOP, sanitised=SANITISED, jsx_sink=JSX_SINK))
 
 

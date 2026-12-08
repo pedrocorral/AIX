@@ -10,7 +10,7 @@ import os, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from codefiles import EXT, SKIP, ROOT
+from codefiles import STYLE_EXT as EXT, SKIP, ROOT   # every language any tool reads, C# included
 from guard import checked
 
 MARKERS = {"pyproject.toml": "python project", "setup.py": "python project", "package.json": "node package", "Cargo.toml": "rust crate",
@@ -43,7 +43,7 @@ def candidates(project: Path):
 
 
 def marker_of(folder: Path):
-    return next((v for k, v in MARKERS.items() if (folder / k).exists()), "")
+    return next((v for k, v in MARKERS.items() if (folder / k).exists()), "") or (".NET project" if any(folder.glob("*.csproj")) or any(folder.glob("*.sln")) else "")
 
 
 def current_roots(project: Path):

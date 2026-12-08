@@ -6,7 +6,7 @@ A is B. 0 edits = the code already has the ideal shape.
 
 What A is
   modules (default)   nodes = source files; edges = imports between project files. Python, JavaScript/TypeScript,
-                      Rust, Java. External packages ignored; unresolved imports ignored, never guessed.
+                      Rust, Java, ABAP, C#. External packages ignored; unresolved imports ignored, never guessed.
   --functions         nodes = functions/methods; edges = calls resolved by name: a function of the same file, a
                       name imported by name, this.m() / self.m() inside a class or impl, Class.m() / Type::m() on a
                       class defined or imported in the file, module.f() through a module import. Python by the
@@ -89,6 +89,24 @@ Clones (--clones)
 
 Options
   aix code dead         the dead-code report (see above); aix code clones the clone report (--similarity PCT)
+C# (2.23.18): a node is a `.cs` file; the files of a partial type are one node, named after the shortest path. C# has
+no import of a file, so an edge goes to the file that declares what the code names: a type (class, struct, interface,
+enum, record, delegate) whose namespace the file can see (its own and the ones around it, its `using` lines, the
+`global using` lines of its project, the folder of the nearest `.csproj`), an extension method it calls, a type
+written with its full name, an attribute without its suffix (`[Fact]`). A name two projects declare is the nearest
+one: the file's project, else a project its `.csproj` references, else all. A nested type is visible bare only inside
+its type. A type used without being named (`var order = repo.Next(); order.Total`) is no edge: only the compiler
+knows it. Entry points for dead code: `Main`, top-level statements, `global using` and assembly attributes, a
+controller, a hosted service, a handler a container finds by its interface, a test class, a platform class
+(`[Activity]`), and a file declaring a type a `.razor`, `.cshtml` or `.xaml` page names. A test file is one in a
+folder or with a name ending in `Test(s)`. --functions: a call is an arc through the declared type of its receiver
+(a field, a parameter, a local, `this`, `base`, a static call, `new T(...)`), through the base types for an inherited
+method, to every implementation for an interface, and to an extension method by its name; a receiver that is an
+expression is unresolved, never guessed. Dead methods: never named in any C# file or page; never a candidate: a
+method with an attribute, `override`, an explicit interface member, a public member of a type with a base the
+project does not declare, a constructor, an operator, a test or entry file. Clones compare units on their own code.
+Checked against Roslyn's semantic model on five projects (section 34 of docs/tests/benchmark-engines.md): 99.6 % of
+the edges where the compiler finds a type named.
 ABAP (2.21.48): a node is one abapGit object, a class with its locals_def/locals_imp/macros files folded in, an interface,
 a program or include, a function group with its function-module and include files folded in; a .testclasses.abap file
 is a test node. An edge is one file naming another object: `zcl_x=>`, `TYPE REF TO`, `NEW zcl_x(`, `CREATE OBJECT ...

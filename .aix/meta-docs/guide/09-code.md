@@ -6,11 +6,11 @@ title: The code tools
 
 All of them read the same folders: `paths.code_roots` in `.aix/config.yaml`, set by `aix code find`. When none of
 the configured folders exists they scan the whole project and say so. A path on the command line narrows any of
-them: `aix code style backend`. Python, JavaScript, TypeScript, Rust, Java and ABAP are parsed (ABAP: style, graph, dead code and clones; not yet security).
+them: `aix code style backend`. Python, JavaScript, TypeScript, Rust, Java and ABAP are parsed (C# since 2.23.18: style, graph, dead code, clones, security rules and taint paths, NuGet in the CVE check, the bill and licences). C# has no import of a file: an edge of the graph is a type the file names, and the files of a partial type are one node (`aix help code graph`).
 
 ## Which folders: `aix code find`
 Lists every top-level folder with source files, and the root itself when files sit there, with files per language
-and the project marker (`pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`). A checklist writes the choice;
+and the project marker (`pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`, a `.csproj`). A checklist writes the choice;
 `--list` only prints, `--yes` accepts everything. `aix install` runs it at the end.
 
 ## Licences: `aix code licenses`

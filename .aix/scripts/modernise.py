@@ -1,6 +1,6 @@
 """Leaf: modernisation advice, only what the detected runtime allows (match statements, `X | None`, dataclasses,
 pathlib, tomllib for Python; optional chaining, nullish coalescing, const/let for JS; let-else for Rust; switch
-expressions for Java)."""
+expressions for Java; switch expressions, `??=` and `?.` for C#)."""
 import ast, re
 
 
@@ -118,10 +118,22 @@ def _modern_java(src: str, v, line_of) -> list:
     return []
 
 
+CSHARP_ADVICE = (   # (pattern, how many times at least, since which C#, what it is, what to write)
+    (r"\bcase\b[^:;{}]+:\s*return\b[^;{}]+;", 3, (8,), "switch whose cases only return a value", "a switch expression (C# 8+) reads as a table"),
+    (r"\bif\s*\(\s*([\w.]+)\s*(?:==|is)\s*null\s*\)\s*\{?\s*\1\s*=(?!=)", 1, (8,), "`if (x == null) x = ...`", "write `x ??= ...` (C# 8+)"),
+    (r"\b([\w.]+)\s*!=\s*null\s*\?\s*\1\s*\.", 1, (6,), "`x != null ? x.Member : ...`", "write `x?.Member` (C# 6+)"),
+)
+
+
+def _modern_csharp(src: str, v, line_of) -> list:
+    found = [(list(re.finditer(rx, src)), least, since, what, advice) for rx, least, since, what, advice in CSHARP_ADVICE]
+    return [(line_of(ms[0]), what, advice) for ms, least, since, what, advice in found if v and v >= since and len(ms) >= least]
+
+
 def modern_tokens(fx, rt):
     src, lang = fx.get("src", ""), fx["lang"]
     line_of = lambda m: fx["line"] + src.count("\n", 0, m.start())
-    checks = {"js": _modern_js, "rust": _modern_rust, "java": _modern_java}
+    checks = {"js": _modern_js, "rust": _modern_rust, "java": _modern_java, "csharp": _modern_csharp}
     if lang not in checks:
         return []
     return checks[lang](src, rt.get(lang, (None,))[0], line_of)

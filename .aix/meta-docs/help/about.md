@@ -16,8 +16,8 @@ agent work from it, so that:
   - the whole trail is greppable by ID rather than readable only by an LLM.
 
 It is language-agnostic. The core documents describe architecture, persistence, testing and security in general
-terms; per-stack notes (Python, Java, JavaScript) live under .aix/meta-docs/stacks/. AIX ships no runtime library
-and imposes nothing on the compiled or deployed application.
+terms; per-stack notes (Python, Java, JavaScript, .NET) live under .aix/meta-docs/stacks/. AIX ships no runtime
+library and imposes nothing on the compiled or deployed application.
 
 2. THE CENTRAL RULE: REQUIREMENTS ARE GROUND TRUTH
 --------------------------------------------------
@@ -114,7 +114,8 @@ organised in ten categories:
   debug/         diagnose, merge-conflicts
   coach/         grill, grill-me, grill-with-docs, teach, questionnaire, wait-what, scaffold-exercises
   plus           core/which-skill; spec/write-skill, write-for-agents, plain-language; architecture/trace,
-                 deep-modules, domain-model, improve; implement/code-python, code-typescript, code-ridgun, stable-project; testing/validate-ui
+                 deep-modules, domain-model, improve; implement/code-python, code-typescript, code-csharp, code-ridgun,
+                 stable-project; testing/validate-ui
 
 The nested folder is the single source of truth. `aix install` links every leaf skill, under its flat name
 (security/audit-injection -> security-audit-injection), into the folders each runtime reads:
@@ -155,7 +156,7 @@ one holding .aix/config.yaml). Commands are grouped by what they act on; `aix he
                             files present, always-on sections consistent, extern skills updatable, STATE.md
                             consistent, Python and PATH. Prints a fix per problem.
 
-  The code (aix code ...)   Python, JS/TS, Rust, Java; PATH... limits the folders; --report writes docs/tests/
+  The code (aix code ...)   Python, JS/TS, Rust, Java, ABAP, C#; PATH... limits the folders; --report writes docs/tests/
   aix code graph            the modularity metric (alias: aix code complexity). A, the dependency graph of the
                             code; B, the ideal shape of the same nodes (every node a leaf or a composer, arcs
                             only downward, no cycle, no hub); the distance A -> B as edits with reasons: CUT a

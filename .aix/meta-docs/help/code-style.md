@@ -52,6 +52,32 @@ abaplint's unused_variables. Checked against abaplint on abap2xlsx and abapGit (
 docs/tests/benchmark-engines.md): same statement counts, abaplint's own cyclomatic reproduced, ours kept as McCabe.
 Names are case-insensitive, so no naming advice. Graph, dead code and clones read ABAP since 2.21.48 (aix help code graph); security does not yet.
 
+C# (2.23.18): a unit is a method, a constructor, a finaliser, an operator, a property or event
+accessor with a body (`Total.get`), a local function, or an expression body (`=> expr;`); a lambda counts inside the
+unit that holds it; top-level statements are no unit. Names are `Type.Member`. The file is read without a parser:
+strings of every form (regular, verbatim `@"..."`, raw `"""..."""`, interpolated) and comments do not count, what
+the holes of an interpolated string compute does (`{(late ? "x" : "y")}` is a ternary); of an `#if` ... `#else`
+the first branch is read. A brace that opens no block (an object, collection or array initialiser, a `switch` or
+`with` expression, a property pattern) is no nesting level; the `?` of a nullable type (`string? name`) and `?.`
+are no branch; `using`, `lock`, `fixed`, `checked` and `unsafe` blocks are depth but, like `try`, no nesting level
+for cognitive complexity. Cyclomatic: 1 + if, for, foreach, while, each `case` label and each arm of a switch
+expression, catch, `&&`, `||`, the pattern combinators `and` and `or`, `??`, `?:`. Cognitive complexity counts a
+switch once, a run of `and` or `or` as a run of `&&` or `||`, and not `??` (shorthand). Parameters from the head (generic arguments and default values are not parameters). A
+`///` comment above the head or its attributes is the doc comment; a member with `public`, `protected` or
+`internal` is public. Tests: a folder or file ending in `Test(s)`, or `[Fact]`, `[Theory]`, `[Test]`,
+`[TestMethod]`. Hygiene: an empty `catch`, a local assigned and never read (never a `using var`), a parameter of a
+private method nobody reads (an attribute, `override`, `virtual` or an explicit interface member keeps its
+parameters; `sender`, `e`, `args` and `cancellationToken` are a delegate's), a method that only forwards its
+parameters. Naming advice: PascalCase. Generated files (`*.g.cs`, `*.designer.cs`, `*.generated.cs`) and `obj/` are
+never read. The runtime line gives the C# version: `LangVersion`, else what the `TargetFramework` compiles by
+default; modernise advice follows it (a switch expression and `??=` from C# 8, `?.` from C# 6). Checked against
+Roslyn, the compiler's parser, on five real projects (section 33 of docs/tests/benchmark-engines.md): the same
+units, parameters, paths and block depth in all 11,777 units; against SonarAnalyzer.CSharp 97 % of the units get
+the same cognitive number and 95 % the same cyclomatic number. Where they differ: a ternary or a lambda adds no
+nesting here, a local function is its own unit (Sonar counts it inside its parent), Sonar counts `?.` as a path
+and `catch` not, and adds one for `goto` and for recursion. Graph, dead code, clones and
+isolations read C# too (aix help code graph), and so do security and the taint paths (aix help code security).
+
 Python is measured exactly (stdlib parser, Sonar's cognitive rules). JS/TS, Rust and Java are measured from
 tokens and braces: lines, parameters (a list over several lines included) and nesting exact; cyclomatic as Checkstyle
 counts it (each branch and each boolean operator); cognitive by Campbell's rules (a branch plus its nesting level,
@@ -67,7 +93,8 @@ stay inside their parent. A TypeScript signature without a body is not a unit. J
 counts inside its method, as Checkstyle and PMD count it.
 
 Modernise (advice tier, never gated): the report detects the runtime the project targets (pyproject
-requires-python, .python-version, the venv, tsconfig target, engines.node, Cargo.toml, pom/Gradle; the header
+requires-python, .python-version, the venv, tsconfig target, engines.node, Cargo.toml, pom/Gradle, a .csproj's
+LangVersion or TargetFramework; the header
 names the source) and suggests only what that version enables: if/elif ladder -> match (3.10+), Optional[X] ->
 X | None (3.10+), typing.List -> list (3.9+), assign-only __init__ -> @dataclass (3.7+), os.path -> pathlib,
 toml -> tomllib (3.11+), a && a.b -> a?.b and x !== undefined ? x : d -> x ?? d (ES2020+), var -> const/let,

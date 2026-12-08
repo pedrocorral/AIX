@@ -6,6 +6,9 @@ THE LICENCE OF EVERY INSTALLED DEPENDENCY, from the package metadata on disk, ne
   npm      every package.json inside node_modules/ (scoped packages included, transitive ones as installed)
   cargo    every package of Cargo.lock whose source sits in the Cargo registry cache (~/.cargo/registry/src)
   maven    every pom.xml dependency present in the local repository (~/.m2/repository)
+  nuget    every package of the .NET projects (their lock file, their restore, or their PackageReference lines)
+           present in the global packages folder (NUGET_PACKAGES, else ~/.nuget/packages): the SPDX expression of
+           its .nuspec, or the id its licence URL stands for; a licence given as a file is unknown: read it
 A package a manifest names that no metadata covers is listed as NOT INSTALLED: install, then re-run.
 
 The classes

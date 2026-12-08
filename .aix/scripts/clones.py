@@ -81,6 +81,8 @@ def _token_units(f: Path, text: str, lang: str) -> list:
     if lang == "abap":
         import abapdeps
         return abapdeps.clone_units(f, text, rel(f), MIN_LINES)
+    if lang == "csharp":
+        return _csharp_clone_units(f, text)
     out = []
     for m in FUNC_HEAD[lang].finditer(text):
         hb = head_body(text, m, lang)
@@ -91,6 +93,23 @@ def _token_units(f: Path, text: str, lang: str) -> list:
         n_lines = block.count("\n") + 1
         if n_lines >= MIN_LINES:
             out.append((f"{rel(f)}:{name}", rel(f), text.count("\n", 0, m.start()) + 1, n_lines, normalise_tokens(block)))
+    return out
+
+
+def _csharp_clone_units(f: Path, text: str) -> list:
+    """Every C# unit over its own code (a local function is compared on its own), read from the shaped text of
+    csharpunits: strings and comments are gone, an expression body is a body."""
+    import csharpunits
+    shaped, units = csharpunits.units(text)
+    spans = [(u["name"], u["start"], u["brace"], u["end"]) for u in units]
+    children = children_of(spans)
+    out = []
+    for unit in units:
+        brace, end = unit["brace"], unit["end"]
+        own = blank_children(shaped[brace:end + 1], brace, children[brace])
+        n_lines = own.count("\n") + 1 - sum(shaped.count("\n", cb, ce) for cb, ce in children[brace])
+        if n_lines >= MIN_LINES:
+            out.append((f"{rel(f)}:{unit['name']}", rel(f), shaped.count("\n", 0, unit["name_pos"]) + 1, n_lines, normalise_tokens(own)))
     return out
 
 

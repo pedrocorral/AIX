@@ -31,7 +31,7 @@ The kit
                                       Python, PATH. Each problem comes with its fix
   aix about | version | help [CMD]    the full story | kit version | detailed help (e.g. aix help code dead)
 
-The code                              (aix code ...; Python, JS/TS, Rust, Java, ABAP; --report writes docs/tests/)
+The code                              (aix code ...; Python, JS/TS, Rust, Java, ABAP, C#; --report writes docs/tests/)
   aix code graph [PATH...]            the modularity metric (alias: aix code complexity): A, the dependency graph
                                       of the code; B, the ideal shape on the same nodes (leaves and composers, arcs
                                       downward, no cycle, no hub); the distance = the edits (CUT, SPLIT) with reasons
@@ -71,7 +71,7 @@ The code                              (aix code ...; Python, JS/TS, Rust, Java, 
                                       weak hashes/randomness, JWT/cookies, XSS/CSRF/CORS, secrets in logs, prompt
                                       injection, Dockerfile root/unpinned, unpinned deps. Findings to REVIEW, never
                                       proof; --audit writes the audit report the register needs as evidence
-  aix code licenses [--gate] [--report]  every installed dependency's licence (Python, npm, Cargo, Maven), classed;
+  aix code licenses [--gate] [--report]  every installed dependency's licence (Python, npm, Cargo, Maven, NuGet), classed;
                                       exceptions in .aix/config.yaml `licenses_allow`, `licenses_known`
   aix code stats [PATH...] [--metric lines|cognitive|cyclomatic|nesting|params] [--report]
                                       distribution of function sizes as a terminal histogram scaled to the window,

@@ -3,13 +3,13 @@ there never entered the repository), an accepted marker; those three are listed 
 import subprocess
 from pathlib import Path
 
-from codefiles import ROOT
+from codefiles import ROOT, csharp_test
 
 
 def is_test(p: Path) -> bool:
     parts = p.parts
     return any(part in ("tests", "test", "__tests__", "fixtures") for part in parts) or ("src", "it") in zip(parts, parts[1:]) \
-        or p.name.startswith("test_") or ".test." in p.name or ".spec." in p.name or ".testclasses." in p.name
+        or p.name.startswith("test_") or ".test." in p.name or ".spec." in p.name or ".testclasses." in p.name or csharp_test(p)
 
 
 def is_docs(p: Path) -> bool:

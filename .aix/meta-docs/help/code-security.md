@@ -4,7 +4,7 @@ DETERMINISTIC SECURITY SCAN, mapped to the vulnerability register. Every rule na
 CWE it detects, so a finding is evidence the register can act on. Rules follow bandit, semgrep, gitleaks and
 eslint-plugin-security; categories follow the OWASP Top 10 and the seeded register. No dependencies.
 
-What it checks (Python, JS/TS, Rust, Java, ABAP, plus Dockerfiles, compose, manifests, env files)
+What it checks (Python, JS/TS, Rust, Java, ABAP, C#, plus Dockerfiles, compose, manifests, env files)
   VUL-INJ-001/002    SQL built from strings; shell commands (shell=True, exec/system); eval; template strings;
                      paths from request input                                             CWE-89/78/95/1336/22
   VUL-INPUT-001/002  pickle/marshal/yaml.load without SafeLoader, ObjectInputStream, XML entities  CWE-502/20
@@ -19,7 +19,7 @@ What it checks (Python, JS/TS, Rust, Java, ABAP, plus Dockerfiles, compose, mani
   VUL-LOG-001        credentials in log/print lines                                        CWE-532
   VUL-AI-001/002     prompts built by interpolation; LLM calls without an output limit      CWE-77/770
   VUL-INFRA-001      chmod 777, privileged containers, Dockerfile without USER              CWE-732/250
-  VUL-DEP-001        unpinned requirements, unbounded npm ranges, missing lockfiles (a workspace root's lockfile,
+  VUL-DEP-001        unpinned requirements, unbounded npm ranges, NuGet versions that float (`1.*`, a range), missing lockfiles (a workspace root's lockfile,
                      pnpm/Yarn/npm/uv, covers the apps inside it), FROM without tag                 CWE-1104
 
   Infrastructure and frameworks (file-level rules, the categories a semgrep run adds; .github/ and the root's own
@@ -121,6 +121,18 @@ TRANSACTION lv`; a bare program after SUBMIT and a quoted function or transactio
 The `*` rules (secrets, tokens, TLS off, debug) run on ABAP files as on every text. `*` in column 1 and `"` to the end of
 the line are comments. Measured against abaplint's dangerous_statement and call_transaction_authority_check (section
 25 of docs/tests/benchmark-engines.md). The taint walk does not read ABAP yet.
+
+C# (2.23.18; `.cs`, `.cshtml`, `.razor`): SQL written into a call or into `CommandText` from strings (`+`, `$"..."`,
+`string.Format`: ADO.NET, Dapper, `FromSqlRaw`, `ExecuteSqlRaw`); `Process.Start` or `ProcessStartInfo` from strings; an
+LDAP filter from strings; `BinaryFormatter` and its family, Json.NET `TypeNameHandling` other than `None`; `DtdProcessing.Parse`,
+`XmlUrlResolver`; MD5 and SHA-1; `new Random(` and `Random.Shared`; DES, RC2, TripleDES and `CipherMode.ECB`; a
+`Validate...= false` of `TokenValidationParameters`; `Secure = false` or `HttpOnly = false` on a cookie;
+`[IgnoreAntiforgeryToken]`; `AllowAnyOrigin()` and `SetIsOriginAllowed(_ => true)`; `Html.Raw(`, `new HtmlString(`; a signing
+key written in the code; a password inside a connection string; a certificate callback that returns true;
+`RequireHttpsMetadata = false`. The assembled-string rule reads C# too: a string built here and executed, opened or sent
+within 40 lines. A rule reads one line: SQL whose `+` starts the next line is missed (the assembled rule and the taint
+path cover the variable case). A test project (`Shop.Tests/`) is listed, not gated. Measured against the security rules
+of SonarAnalyzer.CSharp (section 35 of docs/tests/benchmark-engines.md).
 
 Supply-chain implants (2.21.56, the PolinRider campaign of 2026, GitHub discussion 188732): code hidden after a run of
 whitespace in a JavaScript config file (next, postcss, tailwind, eslint, vite, vue, astro, ...), code after the file's

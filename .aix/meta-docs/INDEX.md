@@ -12,7 +12,7 @@ Language-agnostic guidance. Stack specifics live in `stacks/`. Each sub-folder h
 | `persistence/` | Persistence abstraction layer, ORM rules, switching backends, migrations | Anything touching data storage |
 | `testing/` | Strategy, levels (unit/integration/functional/e2e), fixtures & data, test-spec ↔ code mapping | Planning or writing tests |
 | `security/` | Audit process, threat categories → skills, AI/LLM-specific security | Audits; any new attack surface |
-| `stacks/` | Python (general web, data science, AI apps, tooling), Java, JavaScript | Once the stack is chosen (`ADR-0001`) |
+| `stacks/` | Python (general web, data science, AI apps, tooling), Java, JavaScript, .NET | Once the stack is chosen (`ADR-0001`) |
 
 **Designing a new app?** Read in this order: `workflow/spec-driven-loop.md` → `architecture/modularity.md` → `architecture/INDEX.md` (all) →
 `persistence/abstraction-layer.md` → `testing/strategy.md` → `security/audit-process.md` → your stack in `stacks/`.

@@ -3,9 +3,11 @@
 their own two rules. Markers: `# aix: accepted VUL-… why` on a line, `aix: skip-security-scan` in a file's head."""
 import re
 
+import csharprules
+
 
 TEXT_EXT = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".rs", ".java", ".kt", ".yml", ".yaml", ".json", ".toml", ".env",
-            ".ini", ".cfg", ".conf", ".txt", ".html", ".jinja", ".jinja2", ".j2", ".sh", ".properties", ".xml", ".tf", ".abap"}
+            ".ini", ".cfg", ".conf", ".txt", ".html", ".jinja", ".jinja2", ".j2", ".sh", ".properties", ".xml", ".tf", ".abap", ".cs", ".cshtml", ".razor", ".config", ".csproj"}
 ACCEPT = re.compile(r"aix:\s*accepted\s+(VUL-[A-Z]+-\d{3})(.*)$")
 SKIP_FILE = re.compile(r"aix:\s*skip-security-scan\b(.*)$")   # in the first MARKER_LINES lines: whole file skipped, listed as such
 MARKER_LINES = 30
@@ -163,11 +165,13 @@ RULES = [
     ("VUL-INFRA-001", "CWE-250", "privileged container", {"*"},
      r"(?:privileged\s*:\s*true|--privileged\b|network_mode\s*:\s*['\"]?host)", "drop privileges; add only the capabilities needed"),
 ]
+RULES += csharprules.RULES
 DOCKER_RULES = [
     ("VUL-INFRA-001", "CWE-250", "container runs as root (no USER)", "add a non-root USER before the entrypoint"),
     ("VUL-DEP-001", "CWE-1104", "base image without a pinned tag", "pin FROM image:tag@sha256:... or at least a version tag, never :latest / untagged"),
 ]
-LANG = {".py": "py", ".js": "js", ".jsx": "js", ".ts": "js", ".tsx": "js", ".mjs": "js", ".rs": "rust", ".java": "java", ".kt": "java", ".abap": "abap"}
+LANG = {".py": "py", ".js": "js", ".jsx": "js", ".ts": "js", ".tsx": "js", ".mjs": "js", ".rs": "rust", ".java": "java", ".kt": "java", ".abap": "abap",
+        ".cs": "cs", ".cshtml": "cs", ".razor": "cs"}
 
 
 # taint advice per CWE, shared by the Python and JS/TS taint leaves

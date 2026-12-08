@@ -15,13 +15,13 @@ from pathlib import Path
 
 from codefiles import ROOT
 import cvss
-from cvecheck import all_dependencies, fixed_version, osv_query, osv_vuln, severity
+from cvecheck import DIRECT_ONLY, all_dependencies, fixed_version, osv_query, osv_vuln, severity
 from licenses import config_licenses, rows as licence_rows
 import layers
 from guard import checked
 
-PURL = {"PyPI": "pypi", "npm": "npm", "Maven": "maven", "crates.io": "cargo", "RubyGems": "gem", "Packagist": "composer", "Go": "golang"}
-ECO_OF_INSTALLED = {"python": "PyPI", "npm": "npm", "cargo": "crates.io", "maven": "Maven"}
+PURL = {"PyPI": "pypi", "npm": "npm", "Maven": "maven", "crates.io": "cargo", "RubyGems": "gem", "Packagist": "composer", "Go": "golang", "NuGet": "nuget"}
+ECO_OF_INSTALLED = {"python": "PyPI", "npm": "npm", "cargo": "crates.io", "maven": "Maven", "nuget": "NuGet"}
 DEFAULT_MAX = "high"
 
 
@@ -134,7 +134,7 @@ def _advisory_lines(over: list) -> list:
 def _licence_summary(comps: list) -> str:
     classes = Counter(c["licence"][1] for c in comps if c["licence"][1])
     if not classes:
-        return "nothing installed on disk to read (aix code licenses reads dist-info, node_modules, the Cargo and Maven caches)"
+        return "nothing installed on disk to read (aix code licenses reads dist-info, node_modules, the Cargo, Maven and NuGet caches)"
     return ", ".join(f"{k} {v}" for k, v in classes.most_common()) + f"; {sum(1 for c in comps if not c['licence'][1])} components not installed on disk, licence not read"
 
 
@@ -157,7 +157,9 @@ def _policy_lines(bill: dict, threshold: str, over: list, bad: list) -> list:
         lines += ["  LICENCES to decide:", *[f"    {c['name']} {c['version']}: {c['licence'][0] or '(none)'} [{c['licence'][1]}]" for c in bad[:30]]]
     unresolved = bill["stats"]["unresolved"]
     if unresolved:
-        lines.append(f"  not in the bill: {len(unresolved)} Maven dependencies without a resolvable version ({', '.join(unresolved[:3])})")
+        lines.append(f"  not in the bill: {len(unresolved)} dependencies without a resolvable version ({', '.join(unresolved[:3])})")
+    if bill["stats"].get("direct_only"):
+        lines.append("  " + DIRECT_ONLY.format(n=len(bill["stats"]["direct_only"])))
     return lines + ["  A bill is an inventory, not a proof: a package present is exposed only where it is used; an advisory applies to the version, read it before rotating priorities."]
 
 

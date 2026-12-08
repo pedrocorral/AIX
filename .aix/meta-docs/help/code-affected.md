@@ -1,7 +1,7 @@
 aix code affected [PATH...] [--base REF] [--plain]
 
 THE TESTS A CHANGE REACHES. Every test file that imports a changed file, directly or through other files, by the
-same module graph as aix code graph (Python, JS/TS, Rust, Java, ABAP). Run those first instead of the whole suite.
+same module graph as aix code graph (Python, JS/TS, Rust, Java, ABAP, C#). Run those first instead of the whole suite.
 
   (no option)     the change against HEAD: committed differences, staged, unstaged and untracked files
   --base REF      against a commit or a branch: `--base main` covers everything a branch changed

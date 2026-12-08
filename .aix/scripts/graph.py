@@ -153,12 +153,13 @@ def _graph_gate(m, b: dict, max_distance):
 
 
 def _function_level(paths: list) -> tuple:
-    """The Python call graph (by AST), the JS/TS, Rust and Java ones (by tokens) and the ABAP one (by statements), one graph."""
-    import abapcalls
+    """The Python call graph (by AST), the JS/TS, Rust and Java ones (by tokens), the ABAP one (by statements) and
+    the C# one (by units and declared types), one graph."""
+    import abapcalls, csharpcalls
     nodes, edges = function_graph(paths)          # resets the resolution count
-    more_nodes, more_edges = function_graph_tokens(paths)
-    abap_nodes, abap_edges = abapcalls.function_graph(paths)
-    return nodes | more_nodes | abap_nodes, edges | more_edges | abap_edges
+    for more_nodes, more_edges in (function_graph_tokens(paths), abapcalls.function_graph(paths), csharpcalls.function_graph(paths)):
+        nodes, edges = nodes | more_nodes, edges | more_edges
+    return nodes, edges
 
 
 @checked

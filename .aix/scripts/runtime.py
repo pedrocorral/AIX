@@ -5,8 +5,9 @@ Python   pyproject.toml requires-python | .python-version | <venv>/pyvenv.cfg | 
 JS/TS    tsconfig.json compilerOptions.target (ES year) | package.json engines.node
 Rust     Cargo.toml rust-version | edition
 Java     pom.xml maven.compiler.release/source | build.gradle(.kts) languageVersion / sourceCompatibility
+C#       Directory.Build.props or *.csproj LangVersion | TargetFramework(s) (the language version that target defaults to)
 Returns {lang: (version_tuple_or_None, human_label, source)}; unknown versions are reported, never guessed."""
-import json, re, shutil, subprocess
+import json, os, re, shutil, subprocess
 from pathlib import Path
 from guard import checked
 
@@ -120,8 +121,56 @@ def java(root: Path):
     return None, "Java: version unknown", "no pom.xml / build.gradle"
 
 
-def detect(root: Path, langs=("python", "js", "rust", "java")):
-    fns = {"python": python, "js": javascript, "rust": rust, "java": java}
+CSHARP_BY_TARGET = {5: 9, 6: 10, 7: 11, 8: 12, 9: 13, 10: 14}   # .NET 5 and later: one C# version per target
+PROJECT_FILES = ("Directory.Build.props", "*.csproj")
+
+
+def _csharp_of_target(tfm: str):
+    """The C# version a target framework compiles by default: `net8.0` -> (12,), `netstandard2.1` and
+    `netcoreapp3.1` -> (8,), .NET Framework and `netstandard2.0` -> (7, 3); None for a name not known here."""
+    m = re.match(r"net(\d+)\.\d", tfm)
+    if m:
+        return (CSHARP_BY_TARGET[int(m.group(1))],) if int(m.group(1)) in CSHARP_BY_TARGET else None
+    if re.match(r"netstandard2\.1|netcoreapp3", tfm):
+        return (8,)
+    return (7, 3) if re.match(r"net(?:standard|coreapp|4\d)", tfm) else None
+
+
+def _csharp_in(f: Path, root: Path):
+    """What one project file declares: an explicit LangVersion wins over the lowest of its target frameworks."""
+    text = f.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"<LangVersion>\s*(\d+)(?:\.(\d+))?", text)
+    if m:
+        version = (int(m.group(1)),) + ((int(m.group(2)),) if m.group(2) and m.group(2) != "0" else ())
+        return version, f"C# {'.'.join(map(str, version))}", f"{f.relative_to(root)} LangVersion"
+    m = re.search(r"<TargetFrameworks?>([^<]+)<", text)
+    known = sorted((v, t) for v, t in ((_csharp_of_target(t.strip()), t.strip()) for t in (m.group(1).split(";") if m else [])) if v)
+    if not known:
+        return None
+    version, target = known[0]
+    return version, f"C# {'.'.join(map(str, version))} ({target})", f"{f.relative_to(root)} TargetFramework"
+
+
+def _folders(root: Path, depth: int = 3):
+    """The folders down to `depth` below the root, build and dependency folders never entered."""
+    for here, dirs, _files in os.walk(root):
+        yield Path(here)
+        deep = len(Path(here).relative_to(root).parts) >= depth
+        dirs[:] = [] if deep else sorted(d for d in dirs if not d.startswith(".") and d not in ("node_modules", "bin", "obj", "venv", "target"))
+
+
+def csharp(root: Path):
+    folders = list(_folders(root))
+    for pattern in PROJECT_FILES:
+        for f in (f for d in folders for f in sorted(d.glob(pattern))):
+            found = _csharp_in(f, root)
+            if found:
+                return found
+    return None, "C#: version unknown", "no LangVersion or TargetFramework in a .csproj"
+
+
+def detect(root: Path, langs=("python", "js", "rust", "java", "csharp")):
+    fns = {"python": python, "js": javascript, "rust": rust, "java": java, "csharp": csharp}
     return {lang: fns[lang](root) for lang in langs}
 
 

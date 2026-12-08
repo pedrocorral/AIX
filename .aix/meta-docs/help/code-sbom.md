@@ -7,10 +7,11 @@ which licences, with which known vulnerabilities; and one verdict says whether i
 What goes in the bill
   components     every package the project installs: lockfiles as they are (uv/poetry/pdm/Cargo.lock, package-lock,
                  pnpm-lock, yarn.lock, Pipfile.lock, Gemfile.lock, composer.lock, go.sum), `==` pins and pom.xml
-                 dependencies with everything they pull in (resolved through deps.dev), the same inventory as
+                 dependencies with everything they pull in (resolved through deps.dev), NuGet packages (the tree
+                 of a locked or restored .NET project, else its direct packages), the same inventory as
                  aix code vulnerabilities --cve; each with its purl and the manifest it comes from
   licences       from the metadata installed on disk, the same reading as aix code licenses (dist-info under the
-                 venv, node_modules, the Cargo and Maven caches), classed permissive / weak copyleft / strong
+                 venv, node_modules, the Cargo, Maven and NuGet caches), classed permissive / weak copyleft / strong
                  copyleft / proprietary / unknown; `licenses_known:` and `licenses_allow:` apply. Nothing installed
                  -> no licence column, and the licence half of the policy does not run (it says so)
   advisories     every OSV advisory of every component, with a severity: the CVSS 3.x base score computed from the

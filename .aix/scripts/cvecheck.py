@@ -1,6 +1,7 @@
 """Leaf: known CVEs of the dependencies, asked from OSV (osv.dev) for what the manifests declare and, for a
 requirements.txt or a pom.xml, for what those declarations pull in (resolved through deps.dev, see depsdev.py).
-Lockfiles are queried as they are: they already hold the whole tree."""
+Lockfiles are queried as they are: they already hold the whole tree. NuGet (nuget.py): the tree of a locked or
+restored project, else its direct packages only (deps.dev has no graph for NuGet)."""
 import json, os, re, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -8,19 +9,23 @@ from pathlib import Path
 from codefiles import ROOT
 import cvss
 import depsdev
+import nuget
 from manifests import lockfile_dependencies, pinned_requirements, poms, read_gradle
 from guard import checked, has_keys
 from typing import Annotated
 
 BATCH = 1000   # OSV's querybatch limit
 OSV_CACHE = Path(os.environ.get("AIX_CACHE") or (Path.home() / ".cache" / "aix")) / "osv"
+DIRECT_ONLY = ("{n} .NET project(s) with their direct packages only: what those pull in is not known until the project is restored "
+               "(`dotnet restore`) or locked (RestorePackagesWithLockFile, packages.lock.json committed)")
 OSV_TTL = 24 * 3600   # an advisory can be amended: re-read after a day
 
 
 def dependencies(root: Path) -> list:
     """[(ecosystem, name, version, manifest)] declared by the project: lockfile entries and `==` pins. No network."""
     seen, out = set(), []
-    for d in [*pinned_requirements(root), *lockfile_dependencies(root)]:
+    packages = nuget.read(root)
+    for d in [*pinned_requirements(root), *lockfile_dependencies(root), *packages["locked"], *packages["direct"]]:
         if d not in seen:
             seen.add(d); out.append(d)
     return out
@@ -74,9 +79,11 @@ def _resolved(direct: list, stats: dict) -> list:
 
 def all_dependencies(root: Path) -> tuple:
     """(deps, stats): everything to query, once per package and manifest (a package in two lockfiles is two
-    findings: each lockfile is fixed on its own), with stats manifests, direct, transitive, unresolved, unreachable."""
-    stats = dict(manifests=set(), direct=0, transitive=0, unresolved=[], unreachable=False)
-    pins = [_Declared(d) for d in pinned_requirements(root)]; locks = lockfile_dependencies(root)
+    findings: each lockfile is fixed on its own), with stats manifests, direct, transitive, unresolved, unreachable,
+    direct_only (the .NET projects whose direct packages are all that is known)."""
+    packages = nuget.read(root)
+    stats = dict(manifests=set(), direct=0, transitive=0, unresolved=packages["unresolved"], unreachable=False, direct_only=packages["direct_only"])
+    pins = [_Declared(d) for d in [*pinned_requirements(root), *packages["direct"]]]; locks = lockfile_dependencies(root) + packages["locked"]
     direct = pins + _pom_direct(root, stats)
     stats["direct"] = len(direct)
     stats["manifests"] |= {d.file for d in pins} | {d[3] for d in locks}

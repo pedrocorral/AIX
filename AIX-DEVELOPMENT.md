@@ -23,7 +23,7 @@ Original brief (verbatim intent, condensed):
 | Requirement from the brief | Where it is satisfied |
 |---|---|
 | Skills + docs in nested hierarchy; agent finds the path with minimum tokens | `.aix/skills/<cat>/<name>/SKILL.md`; `INDEX.md` in every docs folder; `AGENTS.md` navigation table; `.aix/meta-docs/conventions/token-economy.md` |
-| Skills split per task (Google-style) | 75 skills in 10 categories, orchestrators chain sub-skills |
+| Skills split per task (Google-style) | 76 skills in 10 categories, orchestrators chain sub-skills |
 | MVC best practices; Python web / data-science / AI apps | `.aix/meta-docs/architecture/mvc.md`; `.aix/meta-docs/stacks/python/{webapp-general,data-science-app,ai-app,tooling}.md` |
 | `.aix/meta-docs/` complete enough to design a new app | `.aix/meta-docs/INDEX.md` prescribes a reading order; `architecture-design-app` skill executes it |
 | Frontend/backend differentiation | `architecture/frontend-backend-separation.md` + ownership matrix |
@@ -36,7 +36,7 @@ Original brief (verbatim intent, condensed):
 | `docs/tests/` listing functionalities to test; no repetition | `docs/tests/` with `TS-*` specs, `covers:`, "Not covered here" sections, `.aix/scripts/coverage_matrix.py` |
 | `docs/security/` expected-vulnerabilities register; label as addressed after audits | `docs/security/vulnerability-register.md` (24 seeded rows), 7 statuses, audit reports as evidence |
 | `docs/road-map/pending|going-on|completed` for cross-session state | plus `blocked/`, `going-on/STATE.md`, `.aix/scripts/roadmap.py` |
-| Generic, works with any language/framework | Language-agnostic core + `stacks/{python,java,javascript}`; installer `--into` an existing project |
+| Generic, works with any language/framework | Language-agnostic core + `stacks/{python,java,javascript,dotnet}`; installer `--into` an existing project |
 | Skills installed for opencode and VS Code at least | `aix install` links into `.opencode/ .claude/ .github/ .agents/ .cursor/` skills dirs |
 | Clone and use immediately | `aix install`, `TASK-0001` bootstrap task, `ADR-0001` stack decision stub |
 
@@ -77,6 +77,12 @@ AIX/
 │   ├── graph.py             # `aix code graph|dead|clones`: the report, the gate, the selftest over the leaves above
 │   ├── stylemetrics.py      # leaf: cyclomatic, cognitive, nesting, params, names, magic numbers per function (Python by AST; JS/TS, Rust, Java by tokens)
 │   ├── abapstyle.py         # leaf: ABAP units (METHOD/FORM/FUNCTION/MODULE) and their style metrics by statements; the fifth language
+│   ├── csharplex.py         # leaf: C# text with strings (regular, verbatim, raw, interpolated: the holes stay code), comments, character literals and preprocessor lines neutralised, position by position
+│   ├── csharpunits.py       # leaf: C# units (methods, constructors, operators, accessors, local functions, expression bodies) and the shaped text `aix code style` measures; the sixth language
+│   ├── csharpedges.py       # leaf: what a C# file depends on: the types it names whose namespace it can see (usings, global usings of its project), extension methods, full names; a partial type one node; nearest project first
+│   ├── csharprules.py       # leaf: the C# rules of `aix code security` (SQL, command, LDAP from strings; deserialisation, XXE, weak hash/cipher/random, token and TLS validation off, cookies, CORS, anti-forgery, secrets in code)
+│   ├── csharptaint.py       # leaf: C# taint paths on the JS/Java walker: action parameters, binding attributes, minimal API handlers and Request.* to SQL, process, file, redirect, HTML; object initialisers; calls into other files by name and arity
+│   ├── csharpcalls.py       # leaf: the C# call graph (receivers by declared type, interfaces to their implementations) and dead C# methods; entry files (Main, top-level statements, controllers, types a page names)
 │   ├── abapdefs.py          # leaf: the DEFINITION part of ABAP classes and interfaces (sections, parameters, RETURNING, interfaces, parent)
 │   ├── abaphygiene.py       # leaf: ABAP hygiene per unit (swallowed CATCH, variable never used, unused private parameter, pass-through method)
 │   ├── abapdeps.py          # leaf: ABAP objects as graph nodes (parts folded), the names a file uses as edges, entry points, clone tokens
@@ -104,6 +110,7 @@ AIX/
 │   ├── taint.py, jstaint.py, javataint.py, cvecheck.py, secrethistory.py   # leaves: taint paths (Python by AST; JS/TS and Java by statements on one walker), OSV lookups, secrets in git history
 │   ├── sbom.py, cvss.py   # the bill of materials (CycloneDX/SPDX) and the composition policy, `aix blackduck`; the CVSS 3.x arithmetic
 │   ├── manifests.py, depsdev.py   # leaves: every lockfile and manifest read into (ecosystem, name, version, file); resolution through deps.dev, cached
+│   ├── nuget.py             # leaf: the NuGet packages of .NET projects (packages.lock.json, obj/project.assets.json, packages.config, PackageReference with central versions and properties), floating versions, licences from the .nuspec files
 │   ├── pushscan.py   # leaf: every tracked file read as a push-protection scanner reads it (`aix code security --push`)
 │   ├── secretscan.py, secretrules.py   # leaves: the gitleaks logic (keyword gate, regex, entropy, allowlists) and its rule set, generated by tests/benchmark/gitleaks_rules.py
 │   ├── vulnerabilities.py   # `aix code vulnerabilities`: the three leaves above, report, audit, gate
@@ -128,7 +135,7 @@ AIX/
 │   │   ├── persistence/     abstraction-layer, orm-guidelines, switching-backends, migrations-and-data-lifecycle
 │   │   ├── testing/         strategy, levels, fixtures-and-data, ai-and-data-testing
 │   │   ├── security/        audit-process, threat-categories, secure-coding-baseline, ai-llm-security
-│   │   └── stacks/          python/{webapp-general,data-science-app,ai-app,tooling}, java/spring-boot, javascript/{frontend,node-backend}
+│   │   └── stacks/          python/{webapp-general,data-science-app,ai-app,tooling}, java/spring-boot, javascript/{frontend,node-backend}, dotnet/aspnet-core
 │   ├── requirements/        GROUND TRUTH: product/{vision,glossary,personas}, functional/<domain>/FR-*, non-functional/NFR-*,
 │   │                        data-model/{field-dictionary,DM-*}, api/<domain>/API-*, decisions/ADR-*, how-to-write-requirements
 │   ├── tests/               TS-* under functional/<domain>/ and non-functional/<cat>/; test-plan-rules; coverage-matrix (generated)
@@ -335,4 +342,4 @@ Details and consequences: `.aix/meta-docs/conventions/cli.md`, ".gitignore and b
 
 ## 13. Numbers to remember
 
-Resident floor ≈ 2.5–3k tokens. Typical locate-and-read ≈ 2.5k. Session restart ≈ 7–10k. Skill bodies 300–900 tokens each, one or two loaded at a time. Meta-docs full architecture read ≈ 900 lines (design sessions only). 162 files in the kit, ~180 KB, 75 skills, 24 seeded VUL rows, 4 example requirements/TS.
+Resident floor ≈ 2.5–3k tokens. Typical locate-and-read ≈ 2.5k. Session restart ≈ 7–10k. Skill bodies 300–900 tokens each, one or two loaded at a time. Meta-docs full architecture read ≈ 900 lines (design sessions only). 162 files in the kit, ~180 KB, 76 skills, 24 seeded VUL rows, 4 example requirements/TS.

@@ -23,8 +23,15 @@ Three analyses, all on by default, each selectable:
               - `==` pins in any *requirements*.txt and the dependencies of every pom.xml (properties,
                 dependencyManagement, versions inherited from the parent, exclusions), each resolved to the packages
                 it pulls in through deps.dev (Google's open dependency graph, no key), the way osv-scanner does it;
-                answers are cached under ~/.cache/aix/depsdev, a resolved version never changes.
-              Not read: version ranges (`>=`, `^`) in requirements or package.json, a pom whose parent is not on
+                answers are cached under ~/.cache/aix/depsdev, a resolved version never changes;
+              - NuGet (2.23.18): the whole tree of a .NET project from `packages.lock.json` beside it, else from
+                `obj/project.assets.json` (after `dotnet restore`), an old `packages.config` as it is; without them
+                the direct PackageReference lines only (the version on the line, a `$(Property)`, or the one
+                `Directory.Packages.props` manages). deps.dev has no graph for NuGet: the note says how many
+                projects were read with their direct packages only. Restore, or commit the lock file
+                (`<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>`), to have the rest.
+              Not read: version ranges (`>=`, `^`, NuGet's `1.*` and `[1.0,2.0)`) in requirements, package.json
+              or a project file, MSBuild conditions (every line counts), a pom whose parent is not on
               Maven Central (its unversioned dependencies are listed as unresolved). The note under the section says
               how many packages from how many manifests, how many of them transitive, and what was unreachable:
               when OSV or deps.dev is not there it says so, skips, and the gate is not failed by it.
@@ -91,3 +98,17 @@ calls deep across files; a report's top-level code gets one more, its PERFORM is
 Sinks: a dynamic Open SQL token, GENERATE SUBROUTINE POOL, INSERT REPORT, `CALL 'SYSTEM'`, cl_gui_frontend_services=>execute,
 `SUBMIT (v)`, `CALL FUNCTION v`, `CALL TRANSACTION v`, OPEN DATASET, gui_upload/gui_download, and HTML written through
 `html->add( )` without `escape( )` (VUL-WEB-001). Section 26 of docs/tests/benchmark-engines.md.
+
+C# (2.23.18): sources are the parameters of an action (a public method of a class that derives from `Controller`,
+`ControllerBase`, `PageModel` or `Hub`, or carries `[ApiController]`), any parameter with `[FromQuery]`, `[FromBody]`,
+`[FromRoute]`, `[FromForm]` or `[FromHeader]`, the parameters of a minimal API handler (`app.MapGet("/x", (string id) => ...)`)
+and `Request.Query`, `.Form`, `.Headers`, `.Cookies`, `.Path`, `.QueryString`, `.Body`, `RouteData.Values`. A parameter the
+container injects is not input (an interface, a logger, a context, a service, a `CancellationToken`). A value flows through
+`=`, `+=`, `+`, an interpolated string, `string.Format`, an object initialiser over several lines (`new Order { Name =
+model.Name }`), `foreach`, and into a called method through its argument, two calls deep, in another file by name and
+number of parameters (no types). Clean: `int.Parse` and the other numeric, `Guid` and date parsers, `Convert.To...`,
+the HTML, URL and JavaScript encoders, `Path.GetFileName`. Sinks: SQL (`ExecuteSqlRaw`, `FromSqlRaw`, a command's
+constructor, `CommandText =`; Dapper's `Query`/`Execute` when the statement is assembled), `Process.Start`, a file path,
+`Redirect` (not when its target went through `Url.IsLocalUrl` in the lines above), a formatter's `Deserialize`, an
+outbound request URL, `Html.Raw` and `Response.Write`, `Type.GetType`, an LDAP or XPath query. No types, no filters, no
+model validation: evidence to review. Section 35 of docs/tests/benchmark-engines.md.

@@ -6,6 +6,7 @@ import ast, re
 from collections import defaultdict
 from pathlib import Path
 
+import csharpedges
 from bracecomments import strip_strings
 from codefiles import ROOT, CODE_ROOTS, EXT, rel, source_files
 from jsedges import js_module_edges
@@ -176,6 +177,8 @@ def _edges_of(f: Path, idx: dict, ownership: bool = True) -> list:
     if lang == "abap":
         import abapdeps
         return abapdeps.module_edges(f, idx["abap"])
+    if lang == "csharp":
+        return csharpedges.module_edges(f, idx["csharp"])
     return rust_module_edges(f, ownership) if lang == "rust" else java_module_edges(f, idx["java"])
 
 
@@ -184,8 +187,8 @@ def module_graph(roots, ownership: bool = True):
     `ownership=False` leaves out Rust's `mod x;` declarations (a module declared is not a module used)."""
     import abapdeps
     files = list(source_files(roots))
-    idx = {"py": python_index(files), "java": _java_index(files), "abap": abapdeps.index(files)}
-    node_of = {f: rel(abapdeps.node_of(f, idx["abap"])) for f in files}
+    idx = {"py": python_index(files), "java": _java_index(files), "abap": abapdeps.index(files), "csharp": csharpedges.Index(files)}
+    node_of = {f: rel(csharpedges.node_of(abapdeps.node_of(f, idx["abap"]), idx["csharp"])) for f in files}
     nodes = set(node_of.values())
     edges = {(node_of[f], node_of.get(t, rel(t))) for f in files for t in _edges_of(f, idx, ownership) if node_of.get(t, rel(t)) != node_of[f] and node_of.get(t, rel(t)) in nodes}
     return nodes, edges  # an import of an asset (lock.svg, package.json) or of a file outside the roots is not an edge

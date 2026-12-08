@@ -43,7 +43,7 @@ class AbapTaint(unittest.TestCase):
 
     def test_parameter_reaches_dynamic_sql_two_calls_away_unless_checked(self):
         out = self.out
-        self.assertIn("taint paths (Python, JS/TS, Java, ABAP)", out, out)
+        self.assertIn("taint paths (Python, JS/TS, Java, ABAP, C#)", out, out)
         self.assertRegex(out, r"zcl_reader\.clas\.abap:27  input reaches dynamic SQL", "p_tab -> run -> read -> fetch\n" + out)
         self.assertIn("p_tab: PARAMETERS (line 2) via zprog_in (line 5) via run (line 10) via read (line 13)", out, out)
         self.assertEqual(out.count("input reaches dynamic SQL"), 1, "one SQL path: the checked, the listed and the literal ones end before fetch\n" + out)

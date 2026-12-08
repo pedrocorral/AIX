@@ -23,11 +23,15 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_selfinstall.py` | link, shell profiles, idempotence, dry run, refusal, `aix version` |
 | `test_selfcommands.py` | `self-update` units and command, `self-test`, `install.sh`, doctor leftovers |
 | `test_help.py` | the help pages: Markdown per topic, aliases, unknown topic, usage/about, a layer replacing a page |
+| `test_csharpgraph.py` | C#: edges from named types in visible namespaces, partial types as one node, the nearest project, calls by declared receiver type, dead modules and methods, clones, the contract of a file |
+| `test_csharpsecurity.py` | C#: the security rules, taint from an action parameter through an object initialiser into SQL of another file, minimal API and binding sources, sanitisers, the checked redirect, test projects listed and not gated |
+| `test_csharpstyle.py` | C#: the lexer keeps code and blanks strings and comments, the units match what Roslyn lists, metrics, hygiene, the version from a `.csproj`, style on the fixture |
 | `test_java.py` | Java: references without an import are edges, entry classes live, SQL assembled then executed is found |
 | `test_wrappers.py` | pass-through wrappers found and legitimate shapes left alone, in five languages |
 | `test_infra.py` | the file-level infrastructure and framework rules: workflows, dependabot, .npmrc, Dockerfile sudo, Kubernetes, compose, express sessions, page assets, Spring, postMessage; negatives quiet; root files scanned whatever the code roots |
 | `test_precision.py` | the fixes the engine benchmark exposed: Java array and varargs parameter names, app.py clone groups gated, vendored libraries invisible to style and security, `?.` and `??` in the cyclomatic count |
 | `test_sbom.py` | the bill of materials offline: CVSS arithmetic on published scores, purls, CycloneDX and SPDX shapes, severity from vector or label, licences from disk, the gate threshold, `aix blackduck` end to end |
+| `test_nuget.py` | NuGet offline: a lock file, a restore and packages.config as whole trees, direct lines with central versions, properties and overrides, ranges unresolved and reported, licences from .nuspec files, the purl |
 | `test_cve.py` | known CVEs offline: every manifest kind read (yarn v1/berry, Pipfile, Gemfile, composer, go.sum, pom with properties, management, parent, exclusions), resolution through a fake deps.dev with the disk cache, OSV batches of 1000, the version sort, the report note |
 | `test_secrets.py` | the gitleaks rule set inside the kit: every rule compiles, keyword gate, entropy floor, allowlists, files that are secrets by name, one finding per line, whole-history walk with `--commits` as a bound, `[docs]` tag |
 | `test_java_taint.py` | Java taint: binding annotations and servlet getters as sources, JDBC, exec, file, redirect, deserialisation and outbound sinks, sanitisers, multi-line heads and assignments, one call deep, PreparedStatement clean, the accepted marker, tags and gate |

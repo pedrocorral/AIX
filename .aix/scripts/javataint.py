@@ -10,7 +10,7 @@ from pathlib import Path
 
 from codefiles import ROOT, source_files
 from javatypes import TypeIndex
-from jstaint import Rules, _Walk, body_statements, strip_comments
+from jstaint import Rules, _Walk, body_statements, strip_comments, method_index
 from securityrules import SKIP_FILE, MARKER_LINES
 
 SOURCES = re.compile(r"\b(?:request|req|httpRequest|servletRequest)\.(?:getParameter(?:Values|Map|Names)?|getHeader(?:s|Names)?|getQueryString|getCookies|getInputStream|getReader|getRequestUR[IL]|getPathInfo|getPart)\("
@@ -121,17 +121,6 @@ def _load(file: Path):
     return None if any(SKIP_FILE.search(l) for l in lines[:MARKER_LINES]) else (text, lines)
 
 
-def method_index(files: dict) -> dict:
-    """(name, arity) -> [(file, lines, params, statements)] over every file: how a call reaches a method of another
-    file (a controller's parameter into a service's SQL). By name and arity, no types: a false join still needs a
-    sink in the callee to show."""
-    index = {}
-    for file, (text, lines) in files.items():
-        for name, (params, statements) in _methods(text, lines).items():
-            index.setdefault((name, len(params)), []).append((file, lines, params, statements))
-    return index
-
-
 def taint_file(file: Path, findings: list, index: dict = None, types: TypeIndex = None, walked: dict = None):
     loaded = _load(file)
     if loaded is None:
@@ -159,7 +148,7 @@ def taint(paths) -> list:
         for f in ([base] if base.is_file() else source_files([str(base)])):
             if f.suffix in JAVA_EXT and _load(f) is not None:
                 files[f] = _load(f)
-    index, types, walked = method_index(files), type_index(files), {}
+    index, types, walked = method_index(files, _methods), type_index(files), {}
     findings = []
     for f in files:
         taint_file(f, findings, index, types, walked)

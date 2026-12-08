@@ -4,12 +4,13 @@ Java by tokens and braces; plus the targets (`dir`, `file`, `file:func`) and the
 import ast, re
 from pathlib import Path
 
-from codefiles import CODE_ROOTS, ROOT, EXT, rel, source_files
-from tokenwalk import TOKEN_RX, _TokenWalk
-from heads import FUNC_HEAD, blank_children, brace_block, children_of, context_label, head_body, js_units
+from codefiles import CODE_ROOTS, ROOT, EXT, STYLE_EXT, rel, source_files
+from tokenwalk import CSHARP_RX, TOKEN_RX, _TokenWalk
+import csharpunits
+from heads import FUNC_HEAD, blank_children, brace_block, children_of, context_label, head_body, js_units, lines_before
 from depedges import iter_functions
 import hygiene
-from passthrough import _param_names, _trait_impl, passthrough_py, passthrough_tokens
+from passthrough import _param_names, dictated, passthrough_py, passthrough_tokens
 
 
 DEFAULTS = dict(max_lines=60, max_cognitive=15, max_cyclomatic=10, max_nesting=4, max_params=5, max_file_lines=400)
@@ -19,7 +20,8 @@ JSX = re.compile(r"</|/>")
 LOOP_VARS = {"i", "j", "k", "n", "x", "y", "z", "_", "e", "f", "p", "m", "t"}
 CASE = {"python": ("snake", re.compile(r"^_{0,2}[a-z][a-z0-9_]*$")), "rust": ("snake", re.compile(r"^[a-z][a-z0-9_]*$")),
         "js": ("camel", re.compile(r"^[a-z$_][A-Za-z0-9$_]*$")), "java": ("camel", re.compile(r"^[a-z][A-Za-z0-9]*$")),
-        "abap": ("snake", re.compile(r"^[a-z0-9_~/]+$"))}   # ABAP names are case-insensitive: read in lower case, never a finding
+        "abap": ("snake", re.compile(r"^[a-z0-9_~/]+$")),
+        "csharp": ("pascal", re.compile(r"^(?:[A-Z][A-Za-z0-9_]*|operator .*|~\w+|this)$"))}   # ABAP names are case-insensitive: read in lower case, never a finding
 
 
 def thresholds():
@@ -190,7 +192,8 @@ def magic_py(fn):
 def is_test(file: Path, name: str) -> bool:
     p = file.resolve()
     return "tests" in p.parts or "test" in p.parts or "__tests__" in p.parts or p.name.startswith("test_") \
-        or p.name.endswith(("_test.py", ".test.ts", ".test.tsx", ".test.js", ".spec.ts", ".spec.js", ".testclasses.abap")) or name.startswith("test")
+        or p.name.endswith(("_test.py", ".test.ts", ".test.tsx", ".test.js", ".spec.ts", ".spec.js", ".testclasses.abap", "Tests.cs", "Test.cs")) or name.startswith("test") \
+        or (p.suffix == ".cs" and any(part.endswith(("Tests", "Test")) for part in p.parts[:-1]))   # the project folder `Shop.Tests/`
 
 
 def analyse_py(file: Path, cls, fn, lang="python", lines: list = None):
@@ -213,7 +216,7 @@ def _params_of(head: str, name: str = "") -> int:
     m = (re.search(rf"\b{re.escape(name)}\b[^(]*\(((?:[^()]|\([^()]*\))*)\)", head) if name else None) or re.search(r"\(((?:[^()]|\([^()]*\))*)\)", head)
     inner = m.group(1) if m else ""
     for _ in range(3):
-        inner = re.sub(r"<[^<>]*>|\([^()]*\)", "", inner)
+        inner = re.sub(r"\[[^\[\]]*\]", "_", re.sub(r"<[^<>]*>|\([^()]*\)", "", inner))   # `[a, b]` is one pattern, `[FromBody, Required] T x` one parameter
     return len([p for p in inner.split(",") if p.strip() and p.strip() not in ("self", "&self", "&mut self", "this")])
 
 
@@ -223,6 +226,9 @@ def _advice_tokens(cleaned: str, start_line: int):
                     if float(m.group(0)) not in PLAIN_NUMBERS})
     short = sorted({(start_line + cleaned.count("\n", 0, m.start()), m.group(1)) for m in re.finditer(r"\b(?:let|const|var|mut)\s+([a-zA-Z])\b", cleaned) if m.group(1) not in LOOP_VARS})
     return magic, short
+
+
+TOKENS = {"csharp": CSHARP_RX}
 
 
 def analyse_tokens(file: Path, name: str, span: tuple, text: str, lang: str):
@@ -240,11 +246,11 @@ def analyse_tokens(file: Path, name: str, span: tuple, text: str, lang: str):
     if lang == "rust":
         cleaned = re.sub(r"\bif\b(?=[^{};\n]*=>)", "  ", cleaned)   # a match arm's guard (`Short(ch) if ch == 'h' =>`) is part of the arm, not a branch
     walk = _TokenWalk(start_line, lang)
-    for m in TOKEN_RX.finditer(cleaned):
+    for m in TOKENS.get(lang, TOKEN_RX).finditer(cleaned):
         walk.feed(m.group(0), start_line + cleaned.count("\n", 0, m.start()))
-    before = text[max(0, text.rfind("\n", 0, text.rfind("\n", 0, header_end))):header_end]
+    before = lines_before(text, head_start, header_end, lang)
     magic, short = _advice_tokens(cleaned, start_line)
-    decorated = bool(re.search(r"@\w+\s*(?:\([^)]*\))?\s*|^\s*#\[", before, re.M)) or (lang == "rust" and _trait_impl(text, header_end))
+    decorated = bool(re.search(r"@\w+\s*(?:\([^)]*\))?\s*|^\s*#\[", before, re.M)) or dictated(text, head, header_end, lang)
     forwards = passthrough_tokens(re.sub(r"//[^\n]*|/\*.*?\*/", " ", body, flags=re.S), head, name, lang, decorated)
     lines = body.count("\n") + 1 - sum(text.count("\n", cb, ce) for cb, ce in children)
     fx = dict(name=name, file=rel(file), line=start_line, head_line=text.count("\n", 0, head_start) + 1, lang=lang, lines=lines, params=_params_of(head, name), cyclomatic=walk.cyc,
@@ -262,7 +268,7 @@ def resolve_file(spec: str):
     p = ROOT / spec if not Path(spec).is_absolute() else Path(spec)
     if p.is_file():
         return p
-    for e in EXT:
+    for e in STYLE_EXT:
         if p.with_suffix(e).is_file():
             return p.with_suffix(e)
     return None
@@ -324,14 +330,24 @@ def _js_functions(file: Path, text: str) -> list:
     return out
 
 
+def _csharp_functions(file: Path, text: str) -> list:
+    """C# units come from csharpunits, on its shaped text: every brace left is a block, every `?` a ternary."""
+    shaped, units = csharpunits.units(text)
+    children = children_of([(u["name"], u["start"], u["brace"], u["end"]) for u in units])
+    fxs = [csharpunits.finish(analyse_tokens(file, u["fname"], (u["start"], u["brace"], children[u["brace"]]), shaped, "csharp"), u, shaped) for u in units]
+    return [dict(fx, params=_params_of(u["params"])) for fx, u in zip(fxs, units)]   # its own list: an attribute's parentheses are not parameters
+
+
 def functions_in(file: Path):
-    lang = EXT.get(file.suffix)
+    lang = STYLE_EXT.get(file.suffix)
     if not lang or file.name.endswith(".d.ts"):   # type declarations have no bodies
         return []
     text = file.read_text(encoding="utf-8", errors="replace")
     if lang == "abap":
         import abapstyle
         return abapstyle.functions(file, text, PLAIN_NUMBERS)
+    if lang == "csharp":
+        return _csharp_functions(file, text)
     return _python_functions(file, text) if lang == "python" else _token_functions(file, text, lang)
 
 

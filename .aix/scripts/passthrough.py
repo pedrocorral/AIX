@@ -73,7 +73,7 @@ def _param_names(head: str, name: str, lang: str) -> list:
         p = re.sub(r"^(?:(?:public|private|protected|readonly|override)\s+)+", "", p)   # TS parameter properties
         if not p or p in ("self", "&self", "&mut self", "mut self", "this"):
             continue
-        names.append(p.split(" ")[-1].rstrip("[]").lstrip(".") if lang == "java" else p.split(":")[0].strip().lstrip("&").replace("mut ", "").strip(".").rstrip("?"))
+        names.append(p.split()[-1].rstrip("[]").lstrip(".") if lang in ("java", "csharp") else p.split(":")[0].strip().lstrip("&").replace("mut ", "").strip(".").rstrip("?"))
     return names
 
 
@@ -94,6 +94,7 @@ PASS_RX = re.compile(r"^\s*(?:return\s+)?(?:await\s+)?([A-Za-z_][\w.:]*)\s*\((.*
 
 
 KEEP_CALLEES = ("super", "this", "new")
+CSHARP_CONTRACT = re.compile(r"^\[|\b(?:override|virtual|abstract)\b|^[^(]*\w\.\w+\s*(?:<[^<>]*>)?\s*\(")   # an attribute, an override, `IShape.Draw(`
 
 
 def _trait_impl(text: str, header_end: int) -> bool:
@@ -102,12 +103,24 @@ def _trait_impl(text: str, header_end: int) -> bool:
     return bool(heads) and " for " in heads[-1]
 
 
+def dictated(text: str, head: str, header_end: int, lang: str) -> bool:
+    """The signature is somebody else's: a Rust trait's method, a C# override, attribute or interface member."""
+    if lang == "rust":
+        return _trait_impl(text, header_end)
+    return lang == "csharp" and bool(CSHARP_CONTRACT.search(head))
+
+
+def _names_a_type(callee: str, lang: str) -> bool:
+    """A capitalised callee builds a thing (`Thing(x)`), except in C#, where a method is PascalCase and a constructor needs `new`."""
+    return callee[:1].isupper() and lang != "csharp"
+
+
 def passthrough_tokens(cleaned: str, head: str, name: str, lang: str, exempt: bool):
     """The callee when the body is one `[return] callee(params)` forwarding the parameters unchanged; see passthrough_py."""
     inner = cleaned.strip()[1:-1] if cleaned.strip().startswith("{") else cleaned
     m = PASS_RX.match(inner.strip())
     last = m.group(1).split(".")[-1].split("::")[-1] if m else ""
-    if exempt or not m or last in KEEP_CALLEES or last[:1].isupper():
+    if exempt or not m or last in KEEP_CALLEES or _names_a_type(last, lang):
         return None
     args = [a.strip() for a in re.split(r",(?![^<(\[]*[>)\]])", m.group(2)) if a.strip()]
     return m.group(1) if args == _param_names(head, name, lang) else None

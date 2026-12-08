@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codefiles import ROOT
 from guard import checked
+import nuget
 
 PERMISSIVE = ("MIT", "BSD", "APACHE", "ISC", "0BSD", "UNLICENSE", "ZLIB", "PSF", "PYTHON", "CC0", "BLUEOAK", "WTFPL", "BOOST", "BSL-1", "X11", "MIT-0", "PUBLIC DOMAIN", "ARTISTIC", "MPL-1")
 WEAK = ("LGPL", "MPL", "EPL", "CDDL", "CPL", "OSL", "CC-BY", "EUROPEAN UNION PUBLIC")
@@ -120,7 +121,7 @@ def _maven_installed(root: Path) -> list:
 
 
 def declared_not_installed(root: Path, installed: set) -> list:
-    """Names in requirements*.txt / package.json / Cargo.lock / pom.xml that no metadata on disk covers."""
+    """Names in requirements*.txt / package.json / the .NET project files that no metadata on disk covers."""
     names = set()
     for f in root.glob("requirements*.txt"):
         names |= {re.split(r"[<>=!~\[; ]", l.strip())[0].lower() for l in f.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip() and not l.startswith(("#", "-"))}
@@ -131,6 +132,8 @@ def declared_not_installed(root: Path, installed: set) -> list:
             names |= set(data.get("dependencies", {})) | set(data.get("devDependencies", {}))
         except (ValueError, TypeError):
             pass   # a package.json that is not JSON declares nothing we can name
+    packages = nuget.read(root)
+    names |= {d[1] for d in packages["locked"] + packages["direct"]}
     return sorted(n for n in names if n.lower() not in installed)
 
 
@@ -147,7 +150,7 @@ def config_licenses() -> dict:
 def rows(root: Path, cfg: dict) -> list:
     """(name, version, licence, ecosystem, class) for every installed package, `known:` applied, sorted worst first."""
     out = []
-    for name, version, lic, eco in _python_installed(root) + _npm_installed(root) + _cargo_installed(root) + _maven_installed(root):
+    for name, version, lic, eco in _python_installed(root) + _npm_installed(root) + _cargo_installed(root) + _maven_installed(root) + nuget.installed(root):
         lic = cfg["known"].get(name.lower(), lic)
         cls = classify(lic, cfg["allow"])
         out.append((name, version, lic or "(none)", eco, cls))

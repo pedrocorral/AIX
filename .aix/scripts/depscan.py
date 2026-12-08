@@ -1,9 +1,11 @@
 """Leaf: dependency hygiene per VUL-DEP-001. Unpinned requirements, manifests without a lock file, for Python, Node
-and Rust."""
+and Rust; a NuGet package whose version floats or is a range (a .NET project without packages.lock.json is the
+ecosystem's habit, with exact versions: not reported)."""
 import re
 from pathlib import Path
 
 from codefiles import SKIP, rel
+import nuget
 from securityrules import DOCKER_RULES
 
 
@@ -83,7 +85,12 @@ def _python_and_rust_manifests(root: Path):
 
 def scan_dependencies(root: Path):
     """Unpinned dependency declarations and missing lockfiles (VUL-DEP-001)."""
-    return [*_unpinned_requirements(root), *_node_manifests(root), *_python_and_rust_manifests(root)]
+    return [*_unpinned_requirements(root), *_node_manifests(root), *_python_and_rust_manifests(root), *_nuget_ranges(root)]
+
+
+def _nuget_ranges(root: Path) -> list:
+    return [(*DEP, "unbounded dependency range", file, line, text[:120], "one exact version per package (Directory.Packages.props keeps them in one place), or commit packages.lock.json", None)
+            for file, line, text in nuget.floating(root)]
 
 
 # ---- Dockerfiles: the image runs as root, the base image is not pinned -------------------------------------------

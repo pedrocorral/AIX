@@ -26,8 +26,9 @@ from codesecurity import register_rows
 from findingtags import is_docs, is_test
 from taint import taint
 import jstaint
+import csharptaint
 import javataint
-from cvecheck import cve, dependencies
+from cvecheck import DIRECT_ONLY, cve, dependencies
 from secrethistory import history
 import secretrules
 from guard import checked
@@ -157,7 +158,7 @@ def _selftest_run():
     with tempfile.TemporaryDirectory() as d:
         base = Path(d)
         _selftest_project(base)
-        return taint([str(base)]) + jstaint.taint([str(base)]) + javataint.taint([str(base)]), dependencies(base), history(50, base)
+        return taint([str(base)]) + jstaint.taint([str(base)]) + javataint.taint([str(base)]) + csharptaint.taint([str(base)]), dependencies(base), history(50, base)
 
 
 def _selftest_checks(taints, deps, history) -> list:
@@ -199,8 +200,8 @@ def _sections(modes, paths, commits):
     sections, unreachable = [], False
     if "--taint" in modes:
         import abaptaint
-        sections.append(("taint paths (Python, JS/TS, Java, ABAP)", taint(paths) + jstaint.taint(paths) + javataint.taint(paths) + abaptaint.taint(paths),
-                         "input sources followed to sinks; Python and JS one call deep per file, Java and ABAP two calls across files through the receiver's type"))
+        sections.append(("taint paths (Python, JS/TS, Java, ABAP, C#)", taint(paths) + jstaint.taint(paths) + javataint.taint(paths) + abaptaint.taint(paths) + csharptaint.taint(paths),
+                         "input sources followed to sinks; Python and JS one call deep per file, Java and ABAP two calls across files through the receiver's type, C# two calls by name"))
     if "--cve" in modes:
         found, stats = cve()
         unreachable = found is None
@@ -217,7 +218,8 @@ def _sections(modes, paths, commits):
 def _cve_note(stats: dict) -> str:
     """What was queried: manifests, packages (of them transitive, resolved through deps.dev), and what could not be."""
     scope = f"{stats['packages']} packages from {len(stats['manifests'])} manifest(s), {stats['transitive']} of them pulled in by the {stats['direct']} direct declarations"
-    tail = f"; {len(stats['unresolved'])} Maven dependencies without a resolvable version: {', '.join(stats['unresolved'][:3])}" if stats["unresolved"] else ""
+    tail = f"; {len(stats['unresolved'])} dependencies without a resolvable version: {', '.join(stats['unresolved'][:3])}" if stats["unresolved"] else ""
+    tail += "; " + DIRECT_ONLY.format(n=len(stats["direct_only"])) if stats.get("direct_only") else ""
     if stats["unreachable"] and stats["vulnerable"] == 0 and stats["advisories"] == 0:
         return f"OSV or deps.dev unreachable (network); {scope} not fully checked" + tail
     return f"{scope}; {stats['vulnerable']} vulnerable, {stats['advisories']} advisories" + (" (deps.dev unreachable for some: partial)" if stats["unreachable"] else "") + tail

@@ -4,7 +4,7 @@ import ast, re
 from collections import defaultdict
 from pathlib import Path
 
-from codefiles import ROOT, rel, source_files
+from codefiles import CODE_ROOTS, ROOT, rel, source_files
 from depedges import iter_functions, parse_trees
 from graphmetrics import FACADE_NAMES, ROOT_STEMS, is_root_or_test, reach_sets
 import deadtokens
@@ -50,7 +50,15 @@ def is_entry_module(node: str) -> bool:
 
 def _entry_by_language(p: Path) -> bool:
     """Java package-info and Spring Data fragments, Angular environment files, ABAP programs, function groups and runnable classes."""
-    return p.name == "package-info.java" or p.name.startswith("environment.") or _fragment_impl(p) or _abap_entry(p)
+    return p.name == "package-info.java" or p.name.startswith("environment.") or _fragment_impl(p) or _abap_entry(p) or _csharp_entry(p)
+
+
+def _csharp_entry(p: Path) -> bool:
+    """`Main`, top-level statements, an assembly attribute, a class the host or a container loads (csharpcalls.is_entry)."""
+    if p.suffix != ".cs" or not (ROOT / p).is_file():
+        return False
+    import csharpcalls
+    return csharpcalls.is_entry(ROOT / p)
 
 
 def _abap_entry(p: Path) -> bool:
@@ -92,9 +100,10 @@ def dead_modules(nodes, edges):
 
 
 def _named_live(nodes, edges, reach) -> set:
-    """ABAP objects a string in code names or prefixes (created by name at run time), and what they reach."""
-    import abapdeps
-    named = abapdeps.live_by_string(list(nodes), ROOT)
+    """ABAP objects a string in code names or prefixes (created by name at run time), C# types a Razor or XAML page
+    names, and what they reach."""
+    import abapdeps, csharpcalls
+    named = abapdeps.live_by_string(list(nodes), ROOT) | csharpcalls.named_in_pages(nodes, CODE_ROOTS)
     return named | {x for r in named for x in reach[r]}
 
 
@@ -160,13 +169,13 @@ def render_dead(nodes, edges, paths, functions):
     lines.append(f"  DEAD MODULES {len(dead)}  (no entry module reaches them through imports)")
     lines += [f"    {n}" for n in dead[:40]]
     if functions:
-        import abapcalls
-        df = sorted(dead_functions(paths) + deadtokens.dead_functions(paths, is_entry_module) + abapcalls.dead_functions(paths))
-        lines += [f"  DEAD FUNCTIONS {len(df)}  (name never referenced outside its definition: Python by AST, JS/TS, Rust and Java by tokens, ABAP by statements; annotated, exported, entry/test code excluded)"]
+        import abapcalls, csharpcalls
+        df = sorted(dead_functions(paths) + deadtokens.dead_functions(paths, is_entry_module) + abapcalls.dead_functions(paths) + csharpcalls.dead_functions(paths, is_entry_module))
+        lines += [f"  DEAD FUNCTIONS {len(df)}  (name never referenced outside its definition: Python by AST, JS/TS, Rust, Java and C# by tokens, ABAP by statements; annotated, exported, entry/test code excluded)"]
         lines += [f"    {q}  (line {ln})" + ("  (public: the API of a library, or dead in an application)" if public else "") for q, ln, public in df[:60]]
     else:
-        lines.append("  (add --functions for dead functions and methods: Python, JS/TS, Rust, Java, ABAP)")
+        lines.append("  (add --functions for dead functions and methods: Python, JS/TS, Rust, Java, ABAP, C#)")
     lines.append("  Every line is a candidate: confirm nothing reaches it by string, reflection or a framework before deleting. Fix with: skill refactor-dead")
     lines.append("  Live by convention: tests, main/lib/build, Django migrations/admin/apps/commands, Cargo benches/examples/bin, Maven src/it, scripts/, public/,")
-    lines.append("  dot-files, *.config.*, container-managed Java classes (@Controller, @Service, @Entity, ...), folders named by a string in code, ABAP programs, function groups, classrun classes and objects named or prefixed by a string in code.")
+    lines.append("  dot-files, *.config.*, container-managed Java classes (@Controller, @Service, @Entity, ...), C# files with Main, top-level statements, a controller, a hosted service or a handler, folders named by a string in code, ABAP programs, function groups, classrun classes and objects named or prefixed by a string in code.")
     return "\n".join(lines), len(dead) + (len(df) if functions else 0)

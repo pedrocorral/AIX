@@ -34,6 +34,15 @@ class Instructions(unittest.TestCase):
         self.assertFalse(gh.exists() or cur.exists())
         assert_healthy(self, self.project, self.home)
 
+    def test_csharp_is_a_kit_language_with_its_skill_and_stack(self):
+        """C#: the scoped instruction, opt-in like every kit language, the skill and the stack page it reads."""
+        self.assertIn("optional (off)", next(l for l in project_cmd(self.project, self.home, "instructions").stdout.splitlines() if "aix/languages/csharp" in l))
+        project_cmd(self.project, self.home, "instructions", "enable", "aix/languages/csharp")
+        self.assertIn("`aix/languages/csharp` (when touching **/*.cs, **/*.csproj, **/Directory.Build.props, **/Directory.Packages.props)", (self.project / "AGENTS.md").read_text(encoding="utf-8"))
+        skill = (self.project / ".claude" / "skills" / "implement-code-csharp" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("stacks/dotnet/aspnet-core.md", skill)
+        self.assertTrue((self.project / ".aix" / "meta-docs" / "stacks" / "dotnet" / "aspnet-core.md").is_file(), "the page the skill reads ships with the kit")
+
     def test_ridgun_is_a_kit_language_with_its_skill(self):
         """Ridgun (.ridgun): the scoped instruction, opt-in like every kit language, and the skill it sends the agent to."""
         self.assertIn("optional (off)", next(l for l in project_cmd(self.project, self.home, "instructions").stdout.splitlines() if "aix/languages/ridgun" in l))
