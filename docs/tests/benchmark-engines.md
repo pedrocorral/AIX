@@ -1548,8 +1548,7 @@ between 88.6 % and 100 % and this run does not say where.
 Function level, dead code and clones were run on the same projects without a referee: no crash, the longest run
 20.8 s (clones on Newtonsoft.Json, 4,775 units). Dead modules were read on eShop: of 50 candidates, seven were
 searched by name in every `.cs`, `.xaml`, `.razor` and `.cshtml` file and none is named outside its own file. The
-call graph has no referee yet: its "resolved calls" counts the calls whose receiver the kit took for project code,
-which is not all the calls the compiler would bind.
+call graph had no referee in this run; section 37 gives it one.
 
 ### 35. C# in `aix code security` and the taint paths vs SonarAnalyzer.CSharp (2.23.18, run on 2026-12-08)
 
@@ -1620,7 +1619,73 @@ from 25 projects through `Directory.Packages.props`, 0 vulnerable; MediatR 37, D
 packages read, not queried in this run. Licences were read from the packages folder of the first restore: 8 of 8
 (Dapper Apache-2.0, the others MIT).
 
+### 37. The C# call graph (`aix code graph --functions`) vs the calls Roslyn binds (2.23.19, run on 2026-12-09)
+
+The referee is Roslyn's semantic model, the compilations of section 34 (one per project, against the runtime and the
+projects it references, no NuGet packages). For every use of a member it gives the method bound: the method called,
+the constructor, the accessor a property use runs (the setter when assigned), an indexer, a method named and not
+called, a user-defined operator. A bound member can be replaced at run time, so the units that implement it (an
+interface member, an abstract method) or override it are targets too, when they are in the receiver's type or in a
+type below it; `base.M()` runs the bound member alone. Where a type of a NuGet package in a signature keeps the
+compiler from saying which member implements an interface member, the referee takes the member with the same name
+and number of parameters. Both sides are compared as caller -> callee pairs between the kit's nodes (a unit; the
+overloads of a name are one node). The five projects of section 33, `tests/benchmark/csharpcallgraph.py FOLDER...`:
+
+| Project | Roslyn pairs | the kit has | | kit pairs | only the kit has | |
+|---|---|---|---|---|---|---|
+| MediatR | 347 | 272 | 78.4 % | 350 | 78 | 22.3 % |
+| Dapper | 2,263 | 2,041 | 90.2 % | 2,280 | 239 | 10.5 % |
+| Newtonsoft.Json | 27,801 | 26,140 | 94.0 % | 28,098 | 1,958 | 7.0 % |
+| eShop | 1,197 | 1,171 | 97.8 % | 1,287 | 116 | 9.0 % |
+| WebGoat.NET | 97 | 93 | 95.9 % | 100 | 7 | 7.0 % |
+| total | 31,705 | 29,717 | 93.7 % | 32,115 | 2,398 | 7.5 % |
+
+By how the call is made, the five projects together:
+
+| Kind | Roslyn pairs | the kit has | |
+|---|---|---|---|
+| method | 14,886 | 14,403 | 96.8 % |
+| constructor | 4,011 | 3,993 | 99.6 % |
+| property (read, write, indexer) | 4,242 | 3,949 | 93.1 % |
+| override that may run instead | 3,384 | 3,237 | 95.7 % |
+| implementation of a member without a body | 3,382 | 3,084 | 91.2 % |
+| extension method | 1,310 | 957 | 73.1 % |
+| user-defined operator | 326 | 0 | 0 % |
+| method named, not called | 141 | 71 | 50.4 % |
+| local function | 23 | 23 | 100 % |
+
+The kit of 2.23.18 was measured first with the same script, before the referee kept overrides to the receiver's type
+and paired implementations across projects, so its numbers are of a slightly different set of pairs: 16,261 of
+28,310 (57.4 %), 12.2 % of its pairs only the kit had. What the numbers showed and 2.23.19 reads (`csharptypes.py`,
+a new leaf, and `csharpcalls.py`): the declared type of a member of another file and of a base type, so a dotted
+name resolves one member at a time; the return type of a call for `var x = repo.Find(id)`; a cast; the element type
+in `foreach`; `using Assert = ...XUnitAssert;` (3,200 pairs in Newtonsoft.Json alone); properties, indexers and the
+setters of an object initialiser as calls; `: base(...)`; generic type names as receivers (`Link<K, V>.TryAdd`).
+For precision: a type name means the type the file can see (its own file, a visible namespace, the nearest project),
+not every type of that name; an inherited member is the nearest declaration, not all of them (all levels gave 300
+more of Roslyn's pairs and 1,900 more that Roslyn does not have); a static call runs nothing below; an extension
+method is one in a namespace the file sees.
+
+What the kit still misses: user-defined operators (not read); a receiver that is the result of a call or of a
+generic method (`ByTypeHelpers.Get(type).TryClearPool()`, `var db = new TDatabase()`); a lambda's parameter the file
+types nowhere (`services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(...))`: most of MediatR's misses);
+`(x as T)?.M()`; an overload declared at two levels of a hierarchy, where the nearest is not the one bound.
+
+The 2,398 pairs only the kit has are not all wrong. Read on samples of 12 to 30 per project, not all: calls the
+referee cannot bind because the receiver is a type of a NuGet package (`services.AddMediatR(...)`, 44 of MediatR's
+78: the kit is right); overloads sharing one node, so an override of one overload is taken for a call of another
+(`writer.WriteValue(...)` to a subclass that overrides `WriteValue(Guid?)` only); a static and an instance method
+of one name (`JToken.DeepEquals`); an extension method of the project with the name of a library method
+(`Enumerable.ToArray` of a LinqBridge compiled for .NET 2.0 only, `StartsWith`, `Contains`). How the pairs divide
+among these was not counted. Run time: 32 s for the five projects together (kit side), the longest part
+Newtonsoft.Json (930 files).
+
 ## Where the numbers come from
+
+- `tests/benchmark/csharpcallgraph.py FOLDER...` prints the tables of section 37 with the same program in its
+  `--calls` mode (`tests/benchmark/csharp/Calls.cs`): per file the calls the compiler binds, each with the unit it
+  is in, the unit it runs, its kind and how its receiver is written; the script maps both ends to the kit's nodes
+  and compares the pairs with `csharpcalls.function_graph`.
 
 - `tests/benchmark/engines.py` copies each cached project, installs the kit into the copy, runs every tool, and writes
   `~/.cache/aix/benchmark/<project>.json` with one list of `file:line` findings per engine and the seconds each took.

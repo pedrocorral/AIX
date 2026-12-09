@@ -32,6 +32,47 @@ FILES = {
 }
 
 
+BILLING = """using Pay = Shop.Billing.Payment;
+namespace Shop.Billing;
+public class Payment {
+    public Payment(int amount) { Amount = amount; }
+    public int Amount { get; }
+    public string Note { get { return _note; } set { _note = value; } }
+    private string _note = "";
+    public virtual int Fee() { return 1; }
+    public static Payment Parse(string text) { return new Card(text.Length); }
+}
+public class Card : Payment {
+    public Card(int amount) : base(amount) { }
+    public override int Fee() { return 2; }
+}
+public class Cash : Payment {
+    public Cash(int amount) : base(amount) { }
+    public static new Payment Parse(string text) { return new Cash(0); }
+}
+public class Ledger {
+    private readonly List<Payment> _all = new();
+    public Payment Last { get { return _all[0]; } }
+    public Card Find(int id) { return (Card)_all[id]; }
+    public Payment this[int at] => _all[at];
+}
+public class Desk {
+    private readonly Ledger _ledger = new();
+    public int Close() {
+        _ledger.Last.Note = "closed";
+        return _ledger.Last.Fee();
+    }
+    public int Open(object given) {
+        var card = _ledger.Find(1);
+        var first = _ledger[0];
+        var cast = (Payment)given;
+        var parsed = Pay.Parse("12");
+        var made = new Card(3) { Note = "new" };
+        return card.Fee() + first.Fee() + cast.Fee() + parsed.Fee() + made.Fee();
+    }
+}
+"""
+
 class CsharpEdges(unittest.TestCase):
     def setUp(self):
         self.root = temp_home(self)
@@ -97,18 +138,47 @@ class CsharpThroughTheTools(unittest.TestCase):
         for name in ("OrderRepository.Save", "OrderRepository.Note", "PriceExtensions.WithTax", "OrderService.Rate", "Find_returns_null"):
             self.assertNotIn(name, dead, "named by the interface, by the other part, by the program, by its unit; a test")
 
-    def test_calls_resolve_by_the_declared_type_of_the_receiver(self):
+    def edges(self) -> list:
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import csharpcalls\n"
                 "for a, b in sorted(csharpcalls.function_graph(['src', 'tests'])[1]): print(a.split(':')[1], '->', b.split(':')[1])")
-        edges = subprocess.run([sys.executable, "-c", code, str(self.project / ".aix" / "scripts")], cwd=self.project, env=env(self.home),
-                               capture_output=True, text=True, check=True).stdout.splitlines()
-        self.assertEqual(edges, ["OrderRepository.Save -> OrderRepository.Note",
-                                 "OrderService.Discount -> OrderService.Rate",
-                                 "OrderService.Discount -> OrderService.Tier",
-                                 "OrderService.Find -> OrderRepository.Load",
-                                 "OrderServiceTests.Find_returns_null_for_an_unknown_id -> OrderService.Find"],
-                         "another part of the partial type; a local function; the same type; an interface to what implements it; `var x = new T()`")
-        self.assertIn("resolved calls 5 of 5", self.out("graph", "--functions"))
+        return subprocess.run([sys.executable, "-c", code, str(self.project / ".aix" / "scripts")], cwd=self.project, env=env(self.home),
+                              capture_output=True, text=True, check=True).stdout.splitlines()
+
+    def test_calls_resolve_by_the_declared_type_of_the_receiver(self):
+        self.assertEqual(self.edges(), ["OldExport.Csv -> Order.Lines",
+                                        "OldExport.Tsv -> Order.Lines",
+                                        "Order.Total.get -> Line.Total",
+                                        "OrderRepository.Save -> OrderRepository.Note",
+                                        "OrderService.Discount -> Order.Total.get",
+                                        "OrderService.Discount -> OrderService.Rate",
+                                        "OrderService.Discount -> OrderService.Tier",
+                                        "OrderService.Find -> OrderRepository.Load",
+                                        "OrderService.Tier -> Order.Total.get",
+                                        "OrderServiceTests.Find_returns_null_for_an_unknown_id -> OrderService.Find"],
+                         "a property of a parameter; of the element of a list; another part of the partial type; a local function; the same type; "
+                         "an interface to what implements it; `var x = new T()`")
+        self.assertIn("resolved calls 10 of 10", self.out("graph", "--functions"))
+
+    def test_calls_follow_what_declarations_say_of_a_type(self):
+        (self.project / "src" / "Shop" / "Billing.cs").write_text(BILLING, encoding="utf-8")
+        edges = [e for e in self.edges() if e.startswith(("Desk.", "Card.", "Cash."))]
+        self.assertEqual(edges, ["Card.Card -> Payment.Payment",
+                                 "Cash.Cash -> Payment.Payment",
+                                 "Cash.Parse -> Cash.Cash",
+                                 "Desk.Close -> Card.Fee",
+                                 "Desk.Close -> Ledger.Last.get",
+                                 "Desk.Close -> Payment.Fee",
+                                 "Desk.Close -> Payment.Note.set",
+                                 "Desk.Open -> Card.Card",
+                                 "Desk.Open -> Card.Fee",
+                                 "Desk.Open -> Ledger.Find",
+                                 "Desk.Open -> Ledger.this",
+                                 "Desk.Open -> Payment.Fee",
+                                 "Desk.Open -> Payment.Note.set",
+                                 "Desk.Open -> Payment.Parse"],
+                         "`: base(...)`; a property on the way of a dotted name and what the last name runs, the method bound and what overrides it; "
+                         "a setter; `new T { Name = v }`; the nearest declaration (Card.Fee, with what it overrides for the overload); the return "
+                         "type of a call; an indexer; a cast; a static call through an alias runs nothing below (not Cash.Parse)")
 
     def test_clones_and_the_tools_that_do_not_read_csharp_yet(self):
         clones = self.out("clones")

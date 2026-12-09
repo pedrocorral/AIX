@@ -14,16 +14,22 @@ internal static class Edges
     /// <summary>Prints the edges of every file in the list.</summary>
     public static void Run(IEnumerable<string> lines)
     {
+        foreach (var compilation in Compile(lines))
+        {
+            Print(compilation);
+        }
+    }
+
+    /// <summary>One compilation per project of the list, each against the runtime and the projects it references.</summary>
+    internal static List<CSharpCompilation> Compile(IEnumerable<string> lines)
+    {
         var rows = lines.Select(l => l.Split('\t')).ToList();
         var files = rows.Where(r => r[0] != "ref").ToLookup(r => r[1], r => r[0]);
         var references = rows.Where(r => r[0] == "ref").ToLookup(r => r[1], r => r[2]);
         var platform = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToList();
         var built = new Dictionary<string, CSharpCompilation>();
-        foreach (var project in files.Select(f => f.Key))
-        {
-            Print(Build(project, files, references, platform, built));
-        }
+        return [.. files.Select(f => Build(f.Key, files, references, platform, built))];
     }
 
     /// <summary>The compilation of one project, the ones it references built first.</summary>

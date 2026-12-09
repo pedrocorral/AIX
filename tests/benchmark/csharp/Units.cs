@@ -23,6 +23,13 @@ internal static class Units
         return Regex.Replace(text, @"^([ \t]*#[ \t]*)elif\b[^\r\n]*", "$1elif false", RegexOptions.Multiline);
     }
 
+    /// <summary>The line of the name of the unit a node declares, or null when it declares none.</summary>
+    public static int? Line(SyntaxNode node)
+    {
+        var (name, body, _) = Parts(node);
+        return body is null ? null : name.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+    }
+
     /// <summary>The unit a node declares, or null when it declares none (no body, or not a member).</summary>
     public static object? Describe(SyntaxNode node)
     {

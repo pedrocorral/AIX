@@ -82,7 +82,8 @@ AIX/
 │   ├── csharpedges.py       # leaf: what a C# file depends on: the types it names whose namespace it can see (usings, global usings of its project), extension methods, full names; a partial type one node; nearest project first
 │   ├── csharprules.py       # leaf: the C# rules of `aix code security` (SQL, command, LDAP from strings; deserialisation, XXE, weak hash/cipher/random, token and TLS validation off, cookies, CORS, anti-forgery, secrets in code)
 │   ├── csharptaint.py       # leaf: C# taint paths on the JS/Java walker: action parameters, binding attributes, minimal API handlers and Request.* to SQL, process, file, redirect, HTML; object initialisers; calls into other files by name and arity
-│   ├── csharpcalls.py       # leaf: the C# call graph (receivers by declared type, interfaces to their implementations) and dead C# methods; entry files (Main, top-level statements, controllers, types a page names)
+│   ├── csharptypes.py       # leaf: the type a C# name has, read from declarations: members and return types per type, parameters and locals per unit, `var` from its initialiser, dotted names through the base types
+│   ├── csharpcalls.py       # leaf: the C# call graph (receivers by declared type through csharptypes, the nearest declaration and what overrides or implements it, properties, indexers, initialisers) and dead C# methods; entry files (Main, top-level statements, controllers, types a page names)
 │   ├── abapdefs.py          # leaf: the DEFINITION part of ABAP classes and interfaces (sections, parameters, RETURNING, interfaces, parent)
 │   ├── abaphygiene.py       # leaf: ABAP hygiene per unit (swallowed CATCH, variable never used, unused private parameter, pass-through method)
 │   ├── abapdeps.py          # leaf: ABAP objects as graph nodes (parts folded), the names a file uses as edges, entry points, clone tokens

@@ -99,10 +99,16 @@ its type. A type used without being named (`var order = repo.Next(); order.Total
 knows it. Entry points for dead code: `Main`, top-level statements, `global using` and assembly attributes, a
 controller, a hosted service, a handler a container finds by its interface, a test class, a platform class
 (`[Activity]`), and a file declaring a type a `.razor`, `.cshtml` or `.xaml` page names. A test file is one in a
-folder or with a name ending in `Test(s)`. --functions: a call is an arc through the declared type of its receiver
-(a field, a parameter, a local, `this`, `base`, a static call, `new T(...)`), through the base types for an inherited
-method, to every implementation for an interface, and to an extension method by its name; a receiver that is an
-expression is unresolved, never guessed. Dead methods: never named in any C# file or page; never a candidate: a
+folder or with a name ending in `Test(s)`. --functions: a call is an arc through the type a declaration gives its
+receiver: a field, a parameter, a local, `this`, `base`, a static call, `new T(...)`, a `using` alias, and since
+2.23.19 a dotted name one member at a time (`order.Customer.Greet()`), `var x = repo.Find(id)` (what `Find`
+declares it returns, `Task<T>` awaited), a cast, the element of a list in `foreach`. The arc goes to the nearest
+declaration through the base types and to what overrides or implements it in the types below (a static call: to
+nothing below), to an extension method by its name in a namespace the file sees. Properties are arcs too: a read, an
+assignment (the setter), an indexer, `new T { Name = v }`, a method named and not called. What no declaration says
+is unresolved, never guessed: the result of a generic method, a lambda's parameter the file types nowhere, a call on
+the result of a call, a user-defined operator. Against the calls Roslyn binds on five projects: 93.7 % of 31,705
+pairs (section 37 of docs/tests/benchmark-engines.md). Dead methods: never named in any C# file or page; never a candidate: a
 method with an attribute, `override`, an explicit interface member, a public member of a type with a base the
 project does not declare, a constructor, an operator, a test or entry file. Clones compare units on their own code.
 Checked against Roslyn's semantic model on five projects (section 34 of docs/tests/benchmark-engines.md): 99.6 % of

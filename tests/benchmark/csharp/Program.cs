@@ -5,6 +5,7 @@
 // and the deepest block inside it.
 // Of an `#if` both sides read the first branch.
 // Usage: Units @list.txt   (one path per line)   |   Units --sonar SonarAnalyzer.CSharp.dll @list.txt   (Sonar.cs)   |   Units --edges @list.txt   (Edges.cs)
+//        Units --calls @list.txt   (Calls.cs; the list of --edges)
 //        Units --security SonarAnalyzer.CSharp.dll @list.txt   (Security.cs)
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
@@ -19,6 +20,12 @@ if (args[0] == "--sonar")
 if (args[0] == "--security")
 {
     await Security.Run(args[1], File.ReadAllLines(args[2].TrimStart('@')));
+    return;
+}
+
+if (args[0] == "--calls")
+{
+    Calls.Run(File.ReadAllLines(args[1].TrimStart('@')));
     return;
 }
 

@@ -22,20 +22,20 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-import csharpunits
-from codefiles import ROOT, rel, source_files
-from csharpedges import EXTENSION, TYPE
-from graphmetrics import is_test
+import csharpedges, csharpunits
+from codefiles import ROOT, source_files
+from csharpedges import EXTENSION, PARENTHESIS, TYPE, _closing
+from csharptypes import CHAIN, File, G, STEP, Types, WORD, names
 from pyfuncgraph import RESOLUTION
 
-WORD = re.compile(r"[A-Za-z_]\w*")
-BARE = re.compile(r"(?<![\w.])@?([A-Za-z_]\w*)\s*(?:<[^<>()]*>)?\s*\(")
-RECEIVER = re.compile(r"(?<![\w.])@?(\w+)\s*\??\s*\.\s*(\w+)\s*(?:<[^<>()]*>)?\s*\(")
-NEW = re.compile(r"\bnew\s+([A-Z]\w*)\s*(?:<[^<>()]*>)?\s*\(")
-DECLARED = re.compile(r"(?<![\w.])([A-Z]\w*)(?:<[^<>()]*>)?\??\s+@?(\w+)\s*(?=[;=,)])")   # `OrderRepository repository,` `Order next =`
-CREATED = re.compile(r"\bvar\s+(\w+)\s*=\s*new\s+([A-Z]\w*)\b")
-BASES = re.compile(r"\s*:\s*(.*)", re.S)
-HEAD = 600   # characters of a type's head read for its base list
+BARE = re.compile(rf"(?<![\w.])@?([A-Za-z_]\w*)\s*{G}?\s*\(")
+RECEIVER = re.compile(rf"(?<![\w.])@?((?:{STEP})+)(\w+)\s*{G}?\s*\(")   # `repo.Find(`, `order.Customer.Greet(`
+MEMBER = re.compile(rf"(?<![\w.])@?((?:{STEP})+)([A-Za-z_]\w*)\b(?!\s*(?:\(|{G}\s*\(|\.))(\s*=(?!=))?")   # `order.Total`, `order.Total = x`, `service.Handle` not called
+INDEXED = re.compile(rf"(?<![\w.])@?({CHAIN})\s*\??\s*\[")
+NAMED = re.compile(rf"(?<![\w.@])([A-Za-z_]\w*)\b(?!\s*(?:\(|{G}\s*\(|[\w.@]))(\s*=(?!=))?")   # a word that is no call, no receiver and no type of a declaration
+NEW = re.compile(rf"\bnew\s+([A-Z]\w*)\s*{G}?\s*\(")
+SET = re.compile(r"[(,]\s*(\w+)\s*=(?![=>])")   # `Name = value` inside an object initialiser: the shaped text writes its braces as parentheses
+INITIALISER = re.compile(r":\s*(base|this)\s*\(")
 ATTRIBUTE = re.compile(r"\[\s*\w[^\]\n]*\]")
 ENTRY = re.compile(r"\bstatic\s+(?:async\s+)?(?:void|int|Task(?:<int>)?)\s+Main\s*\(|\[\s*(?:assembly|module)\s*:|^[ \t]*global\s+using\b"
                    r"|\[\s*(?:ApiController|Route|TestClass|TestFixture|Collection|CollectionDefinition|Fact|Theory|Test|TestMethod|Export|"
@@ -72,96 +72,166 @@ def _top_level_statements(code: str) -> bool:
     return not TYPE.search(code) and bool(re.search(r"^[ \t]*(?!using\b|namespace\b|global\b|\[)\w[^\n]*;", code, re.M))
 
 
-class _File:
-    """One C# file: its units, the types it declares with their base lists, the declared type of its names."""
-    def __init__(self, f: Path):
-        self.f, self.rel, self.test = f, rel(f), is_test(rel(f))
-        self.shaped, self.units = csharpunits.units(f.read_text(encoding="utf-8", errors="replace"))
-        self.bases = {m.group(2): _bases(self.shaped, m.end()) for m in TYPE.finditer(self.shaped)}
-        self.holds = {name: kind for kind, name in DECLARED.findall(self.shaped)} | dict(CREATED.findall(self.shaped))
-
-    def node(self, unit: dict) -> str:
-        return f"{self.rel}:{unit['name']}"
-
-    def own(self, unit: dict) -> str:
-        """The unit's code without the local functions inside it: they are nodes of their own."""
-        text = self.shaped[unit["brace"]:unit["end"] + 1]
-        for other in [o for o in self.units if unit["brace"] < o["start"] and o["end"] <= unit["end"] and o["callable"]]:
-            a, b = other["start"] - unit["brace"], other["end"] + 1 - unit["brace"]
-            text = text[:a] + " " * (b - a) + text[b:]
-        return text
-
-
-def _bases(code: str, pos: int) -> list:
-    """The types after the `:` of a type's head, without their generic arguments."""
-    head = re.split(r"[{;]", code[pos:pos + HEAD], maxsplit=1)[0]
-    for _ in range(3):   # a primary constructor, a base call and generic arguments, nested a few deep
-        head = re.sub(r"\([^()]*\)|<[^<>]*>", "", head)
-    m = BASES.match(head)
-    return WORD.findall(re.split(r"\bwhere\b", m.group(1))[0]) if m else []
-
-
 class _Index:
-    """(type, member) -> nodes over every file; who implements or extends a type; the extension methods by name."""
+    """(type, member) -> nodes over every file, methods and properties apart; the extension methods by name; the
+    types of the project (csharptypes) and which files a type name means from a given file (csharpedges)."""
     def __init__(self, files: list):
-        self.defs, self.bases, self.derived, self.extensions = defaultdict(set), defaultdict(set), defaultdict(set), defaultdict(set)
+        self.defs, self.props, self.extensions = defaultdict(set), defaultdict(set), defaultdict(set)
+        self.where, self.owner, self.known, self.meant, self.sighted = {}, {}, {}, {}, {}
         for fx in files:
             self._add(fx)
-        for kind, base in [(kind, base) for kind, bases in self.bases.items() for base in bases]:
-            self.derived[base].add(kind)
-        self.types = set(self.bases) | {kind for kind, _name in self.defs}
+        self.types = Types(files)
+        self.declared = csharpedges.Index([fx.f for fx in files])
 
-    def _add(self, fx: _File):
-        for unit in [u for u in fx.units if u["callable"]]:
-            self.defs[unit["type"], unit["fname"]].add(fx.node(unit))
-        for kind, bases in fx.bases.items():
-            self.bases[kind] |= set(bases)   # a type without a base list is a type too
+    def _add(self, fx: File):
+        for unit in fx.units:
+            (self.defs if unit["callable"] else self.props)[unit["type"], unit["fname"]].add(fx.node(unit))
+            self.where[fx.node(unit)], self.owner[fx.node(unit)] = fx.f, unit["type"]
         for m in EXTENSION.finditer(fx.shaped):
             self.extensions[m.group(1)] |= {fx.node(u) for u in fx.units if u["fname"] == m.group(1)}
 
-    def method(self, kind: str, name: str, depth: int = DEPTH) -> set:
-        """The nodes `kind.name(...)` can run: the type's own, an inherited one, or what implements it for an interface."""
-        found = set(self.defs.get((kind, name), ()))
-        if found or not depth:
-            return found
-        for base in self.bases.get(kind, ()):
-            found |= self.method(base, name, depth - 1)
-        return found or {n for sub in self.derived.get(kind, ()) for n in self.defs.get((sub, name), ())}
+    def method(self, kind: str, name: str, on_type: bool = False) -> set:
+        """The methods `kind.name(...)` can run; called on the type's name it is static and nothing below takes its place."""
+        return self._inherited(self.defs, kind, name, DEPTH) if on_type else self._member(self.defs, kind, name)
+
+    def extension(self, f: Path, name: str) -> set:
+        """The extension methods of that name in a namespace the file sees; all of them when none is in sight."""
+        if (f, name) not in self.sighted:
+            visible = self.declared.visible(f)
+            homes = {t for kind in {self.owner[n] for n in self.extensions[name]} for holder, t in self.declared.types.get(kind, []) if holder in visible}
+            self.sighted[f, name] = {n for n in self.extensions[name] if self.where[n] in homes} or self.extensions[name]
+        return self.sighted[f, name]
+
+    def property(self, kind: str, name: str, written: bool) -> set:
+        """The accessor a use of `kind.name` runs: the setter when it is assigned, else the getter or the expression body."""
+        return {n for n in self._member(self.props, kind, name) if n.endswith((".set", ".init")) == written or not n.endswith((".get", ".set", ".init"))}
+
+    def _member(self, table: dict, kind: str, name: str) -> set:
+        """The nodes `kind.name` can run: the type's own and the inherited ones (an overload may be in either), and
+        what overrides or implements it in the types below (the call is bound to one, the object decides at run time)."""
+        key = (id(table), kind, name)
+        if key not in self.known:
+            self.known[key] = self._inherited(table, kind, name, DEPTH) | self._below(table, kind, name)
+        return self.known[key]
+
+    def _inherited(self, table: dict, kind: str, name: str, depth: int) -> set:
+        found = set(table.get((kind, name), ()))
+        for base in self.types.bases.get(kind, ()) if depth and not found else ():   # the nearest declaration is the one bound
+            found |= self._inherited(table, base, name, depth - 1)
+        return found
+
+    def _below(self, table: dict, kind: str, name: str) -> set:
+        found, seen, todo = set(), {kind}, list(self.types.derived.get(kind, ()))
+        while todo:
+            sub = todo.pop()
+            if sub not in seen:
+                seen.add(sub); found |= table.get((sub, name), set()); todo += self.types.derived.get(sub, ())
+        return found
+
+    def _meant(self, f: Path, kind: str):
+        """The files whose type `kind` the file `f` can mean: where `f` itself declares it, else in a namespace `f`
+        sees, the nearest project first; None when none is in sight."""
+        if (f, kind) not in self.meant:
+            declared = self.declared.types.get(kind, [])
+            visible = {holder for holder, t in declared if t == f} or self.declared.visible(f)
+            files = {t for holder, t in declared if holder in visible}
+            self.meant[f, kind] = self.declared.nearest(f, files) if files else None
+        return self.meant[f, kind]
+
+    def seen_from(self, f: Path, kind: str, nodes: set) -> set:
+        """Of the nodes, the ones of a `kind` the file `f` can mean, and what a type below overrides; all of them when
+        no `kind` is in sight (a nested type named through its holder, a type the compiler alone can place)."""
+        files = self._meant(f, kind)
+        return {n for n in nodes if self.owner[n] != kind or self.where[n] in files} if files else nodes
 
 
-def _receiver_type(receiver: str, fx: _File, unit: dict, idx: _Index):
-    """The project type a receiver stands for, None when nothing here says."""
-    if receiver in SELF:
-        return unit["type"]
-    if receiver in idx.types:
-        return receiver
-    held = fx.holds.get(receiver)
-    return held if held in idx.types else None
-
-
-def _calls(fx: _File, unit: dict, idx: _Index):
+def _calls(fx: File, unit: dict, idx: _Index):
     """The nodes each call of the unit resolves to, for every call that can be on project code."""
     own = fx.own(unit)
     yield from _receiver_calls(own, fx, unit, idx)
-    yield from (idx.defs[m.group(1), m.group(1)] for m in NEW.finditer(own) if (m.group(1), m.group(1)) in idx.defs)
+    yield from _members(own, fx, unit, idx)
+    yield from _constructed(own, fx, unit, idx)
+    yield from _named(own, fx, unit, idx)
     for m in BARE.finditer(own):
         constructed = own[max(m.start() - len("new "), 0):m.start()].endswith("new ")
         targets = idx.method(unit["type"], m.group(1)) if m.group(1) not in NOT_CALLS and not constructed else None
         if targets:
-            yield targets   # a bare name that is no method of the type is a delegate, a local or inherited from a library
+            yield idx.seen_from(fx.f, unit["type"], targets)   # a bare name that is no method of the type is a delegate, a local or inherited from a library
 
 
-def _receiver_calls(own: str, fx: _File, unit: dict, idx: _Index):
+def _read_on_the_way(chain: list, fx: File, unit: dict, idx: _Index):
+    """The properties a dotted name reads before its last member: `order.Customer` in `order.Customer.Greet()`."""
+    for i in range(0 if chain[0] not in idx.types.locals(fx, unit) else 1, len(chain)):
+        kind = idx.types.of(fx, unit, chain[:i]) if i else unit["type"]   # the first name can be a property of the unit's own type
+        targets = idx.property(kind, chain[i], False) if kind else set()
+        if targets:
+            yield idx.seen_from(fx.f, kind, targets)
+
+
+def _receiver_calls(own: str, fx: File, unit: dict, idx: _Index):
+    """`x.M(...)` and `a.b.M(...)` for a receiver whose type a declaration gives; an extension method otherwise."""
     for m in RECEIVER.finditer(own):
-        kind = _receiver_type(m.group(1), fx, unit, idx)
-        if kind:
-            yield idx.method(kind, m.group(2))
-        elif m.group(2) in idx.extensions:
-            yield idx.extensions[m.group(2)]
+        chain = names(m.group(1))
+        yield from _read_on_the_way(chain, fx, unit, idx)
+        kind = idx.types.of(fx, unit, chain)
+        on_type = kind == fx.alias.get(chain[-1], chain[-1]) and chain[-1] not in idx.types.locals(fx, unit)
+        targets = idx.seen_from(fx.f, kind, idx.method(kind, m.group(2), on_type)) if kind else set()
+        if targets or kind or m.group(2) in idx.extensions:
+            yield targets or (idx.extension(fx.f, m.group(2)) if m.group(2) in idx.extensions else set())   # no such method on the type: an extension method
+
+
+def _members(own: str, fx: File, unit: dict, idx: _Index):
+    """`x.Total`, `x.Total = v`, `x.M` (named, not called) and `x[i]` for a receiver whose type is known."""
+    for m in MEMBER.finditer(own):
+        chain = names(m.group(1))
+        yield from _read_on_the_way(chain, fx, unit, idx)
+        kind = idx.types.of(fx, unit, chain)
+        targets = idx.property(kind, m.group(2), bool(m.group(3))) | idx.method(kind, m.group(2)) if kind else set()
+        if targets:
+            yield idx.seen_from(fx.f, kind, targets)
+    for chain in [names(m.group(1)) for m in INDEXED.finditer(own)]:
+        kind = idx.types.of(fx, unit, chain)
+        if kind and idx.property(kind, "this", False):
+            yield idx.seen_from(fx.f, kind, idx.property(kind, "this", False))
+
+
+def _set_at_birth(own: str, pos: int, kind: str, idx: _Index):
+    """The setters `new Type(...) { Name = v }` runs: the names assigned in the brackets after `new Type`, the
+    arguments' own and the initialiser's (an argument is named with `:`, so `Name =` there is no argument)."""
+    for _ in range(2):
+        end = _closing(own, pos, PARENTHESIS)
+        yield from (targets for targets in (idx.property(kind, name, True) for name in SET.findall(own, pos, end)) if targets)
+        pos = len(own) - len(own[end + 1:].lstrip())
+        if not own.startswith("(", pos):
+            return
+
+
+def _constructed(own: str, fx: File, unit: dict, idx: _Index):
+    """`new Type(...)`, `new Type { Name = v }` (the setters too), and what a constructor hands on to: `: base(...)`."""
+    for m in NEW.finditer(own):
+        kind = m.group(1)
+        if (kind, kind) in idx.defs:
+            yield idx.seen_from(fx.f, kind, idx.defs[kind, kind])
+        for targets in _set_at_birth(own, m.end() - 1, kind, idx) if kind in idx.types.names else ():
+            yield idx.seen_from(fx.f, kind, targets)
+    handed = INITIALISER.search(fx.shaped, unit["name_pos"], unit["brace"]) if unit["fname"] == unit["type"] else None
+    for base in idx.types.bases.get(unit["type"], ()) if handed and handed.group(1) == "base" else ():
+        if (base, base) in idx.defs:
+            yield idx.seen_from(fx.f, base, idx.defs[base, base])
+
+
+def _named(own: str, fx: File, unit: dict, idx: _Index):
+    """A member of the unit's own type named and not called: a property read or written, a method handed on (`Select(Map)`)."""
+    known = idx.types.locals(fx, unit)
+    for m in NAMED.finditer(own):
+        if m.group(1) not in NOT_CALLS and m.group(1) not in known and m.group(1) != unit["type"]:   # the type's own name is no call of its constructor
+            targets = idx.property(unit["type"], m.group(1), bool(m.group(2))) | idx.method(unit["type"], m.group(1))
+            if targets:
+                yield idx.seen_from(fx.f, unit["type"], targets)
 
 
 def _files(paths: list) -> list:
-    return [_File(f) for f in source_files(paths) if f.suffix == ".cs"]
+    return [File(f) for f in source_files(paths) if f.suffix == ".cs"]
 
 
 def function_graph(paths: list) -> tuple:
@@ -191,14 +261,14 @@ def _page_words(paths: list) -> Counter:
     return out
 
 
-def _called_from_outside(fx: _File, unit: dict, idx: _Index) -> bool:
+def _called_from_outside(fx: File, unit: dict, idx: _Index) -> bool:
     """What code never names and still runs: see the module docstring."""
     head = fx.shaped[unit["declared"]:unit["brace"]]
     above = fx.shaped[fx.shaped.rfind("\n", 0, max(fx.shaped.rfind("\n", 0, unit["declared"]), 0)) + 1:unit["declared"]]
     name, kind = unit["fname"], unit["type"]
     if name in IMPLICIT or name == kind or name.startswith(("operator", "~")) or _marked(head, above, name):
         return True
-    outside = [b for b in idx.bases.get(kind, ()) if b not in idx.types]
+    outside = [b for b in idx.types.bases.get(kind, ()) if b not in idx.types.names]
     return bool(outside) and bool(re.search(r"\bpublic\b", head))
 
 
