@@ -7,6 +7,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
 needs_git = unittest.skipIf(not shutil.which("git"), "git not available")
+needs_clone = unittest.skipUnless(shutil.which("git") and (Path(__file__).resolve().parents[1] / ".git").exists(), "git and a clone of the kit: the kit under test is a plain copy")
 needs_terminal = unittest.skipIf(os.name == "nt", "pseudo-terminal: Linux/macOS only")
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCHER_NAME = "aix.cmd" if os.name == "nt" else "aix"

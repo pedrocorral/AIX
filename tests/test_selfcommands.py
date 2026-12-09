@@ -1,7 +1,7 @@
 """13. The self-* family and the installer: aix self-update against a local origin, aix self-test on one file,
 install.sh end to end with a local repository, and doctor's warning about a deselected agent's leftovers."""
 import os, shutil, subprocess, unittest
-from helpers import KIT, LAUNCHER_NAME, env, install, project_cmd, run, temp_home
+from helpers import KIT, LAUNCHER_NAME, env, needs_clone, install, project_cmd, run, temp_home
 
 
 def git(cwd, *args, home):
@@ -17,7 +17,7 @@ class SelfUpdateUnits(unittest.TestCase):
         self.si = selfinstall
         self.home = temp_home(self)
 
-    @unittest.skipUnless((KIT / ".git").exists(), "the kit under test is a copy, not a clone")
+    @needs_clone
     def test_is_git_clone(self):
         self.assertTrue(self.si.is_git_clone(KIT))
         copy = self.home / "copy"; copy.mkdir()
@@ -35,7 +35,7 @@ class SelfUpdateUnits(unittest.TestCase):
         self.assertIn("2.0.0 -> 2.1.0", msg)
         self.assertIn("run `aix upgrade` inside each project", msg)
 
-    @unittest.skipIf(not shutil.which("git"), "git not available")
+    @needs_clone
     def test_git_pull_ok_and_failure(self):
         origin = self.home / "o.git"
         subprocess.run(["git", "clone", "-q", "--bare", str(KIT), str(origin)], env=env(self.home), check=True, capture_output=True)
@@ -50,7 +50,7 @@ class SelfUpdateUnits(unittest.TestCase):
         self.assertTrue(msg, "a failure carries git's message")
 
 
-@unittest.skipIf(not shutil.which("git"), "git not available")
+@needs_clone
 class SelfUpdate(unittest.TestCase):
     def test_pulls_the_origin_and_reports_the_versions(self):
         home = temp_home(self)

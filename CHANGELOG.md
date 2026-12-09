@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.23.25 — 2026-12-09
+
+- No change to the kit's behaviour: three more runs under Wine 10, to close what 2.23.24 left unchecked, and one correction to the tests. Wine is not Windows; nothing here ran on a real Windows, and `install.ps1` has never run (the box has no PowerShell).
+- The whole suite with the code of 2.23.24, Python 3.12 for Windows and Git for Windows 2.47.1 (MinGit) on the path: 435 tests, 4 failures, 2 errors, 39 skipped. The 4 failures are the ones 2.23.24 names (`os.getppid()` of Python 3.12 aborts under Wine).
+- Those 4 with Python 3.11 for Windows, whose `os.getppid()` Wine supports: `test_policy`, `test_seats` and `test_isolations.test_task_start_names_the_isolations_in_scope`, 18 tests, all pass. So `aix task start`, `aix check` and the policies are run under Wine now.
+- The tests that use `git`, on a real clone of the kit, Python 3.11: 78 tests in eight files, 65 pass, 11 skipped, 2 errors. The 2 errors are `git clone` of a local folder, which fails under Wine when typed by hand too (`fatal: Could not read from remote repository`), before any code of the kit runs: `aix self-update` is still not checked on Windows.
+- Tests: `helpers.needs_clone` skips the three tests of `test_selfcommands.py` that clone the kit when the kit under test is a plain copy without `.git` (they stopped with an error there).
+
 ## 2.23.24 — 2026-12-09
 
 - Windows, from the whole suite run under Wine 10 with Python 3.12 for Windows (Wine is not Windows: evidence, not proof). The first run: 434 tests, 62 failures and 17 errors. After this release: 4 failures, all four Wine's own (see below); the last whole run had a fifth (`test_layers`, the `re.error` below), corrected after it and passed in a rerun of that file. On Linux nothing changes: 435 tests pass.

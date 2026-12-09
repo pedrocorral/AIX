@@ -46,4 +46,4 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_extended.py` | the code tools on fifteen real projects from a cache outside the repo (`aix self-test --extended`): no crash, time limits, recorded numbers, documented vulnerabilities found |
 
 Not covered: planted findings for `code security|vulnerabilities|dead|clones`; `aix task`; the docs gates; always-on
-wiring; the person layer; macOS (never run); Windows (run under Wine only, 2.23.24: all but four tests that Wine itself aborts, and those that need `git`); the agents actually reading the files.
+wiring; the person layer; macOS (never run); Windows (run under Wine only, 2.23.25: all but the two tests that clone the kit, where `git clone` itself fails under Wine; `install.ps1` never run); the agents actually reading the files.
