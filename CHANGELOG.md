@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.20 — 2026-12-09
+
+- `aix self-install` on Windows with a user folder outside ASCII (`C:\Users\Göran`): the last step failed with "The system cannot find the path specified". The wrapper `%LOCALAPPDATA%\aix\bin\aix.cmd` held the clone's path as UTF-8, and cmd.exe reads a batch file in the console's code page. The wrapper now writes the start of the path as the variable that holds it (`"%LOCALAPPDATA%\aix\kit\.aix\bin\aix.cmd" %*`, else `%USERPROFILE%`), so the file is ASCII; a clone no variable covers is written in the console's code page, and a path that code page cannot write in UTF-8 after `chcp 65001`. A `%` in a path is doubled. A wrapper an older release wrote is replaced on the next `aix self-install` (before, any wrapper of ours was left as it was). Reported by a colleague; not run on Windows here: `tests/test_selfinstall.py` checks the bytes of the wrapper (2 tests).
+
 ## 2.23.19 — 2026-12-09
 
 - The C# call graph (`aix code graph --functions`, and the dead methods and `aix code tests` that read it) has a referee and was corrected from what it showed. `tests/benchmark/csharpcallgraph.py` compares the kit's caller -> callee pairs with the calls Roslyn's semantic model binds (`tests/benchmark/csharp/Calls.cs`, the `--calls` mode of the referee program: methods, constructors, property accessors, indexers, methods named and not called, operators, and the units that implement or override the bound member in the receiver's type or below). On the five projects of section 33 the kit had 57.4 % of the compiler's pairs; it now has 29,717 of 31,705 (93.7 %), and 7.5 % of its own pairs are ones the compiler does not have (12.2 % before). Section 37 of `docs/tests/benchmark-engines.md` gives the tables, what is still missed (operators, a call on the result of a call, a lambda's parameter) and what the kit-only pairs are.

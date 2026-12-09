@@ -47,7 +47,7 @@ skipped when git or a tag is missing).
 | `test_migration.py` | a 1.x layout generated from a fresh install migrates on upgrade |
 | `test_agents.py` | `aix agents`: list, names, aliases, only the selected folders and pointers, deselection removes AIX files and keeps a person's, `--agents` at install, upgrade keeps the line, the checklist through a pseudo-terminal |
 | `test_gitignore.py` | missing lines printed without a terminal, added on `upgrade --yes` and on a y answer, once; a person's `CLAUDE.md` and `.github/skills` kept as `-bak` |
-| `test_selfinstall.py` | link, profile lines per shell, idempotence, foreign file kept, stale link replaced, dry run, refusal from a project, `aix version` naming both copies |
+| `test_selfinstall.py` | link, profile lines per shell, idempotence, foreign file kept, stale link replaced, dry run, refusal from a project, `aix version` naming both copies; the bytes of the Windows wrapper for a user folder outside ASCII |
 | `test_docs_split.py` | projects seeded from `.aix/templates/docs`, the kit's own `docs/` never travels, upgrade leaves docs alone, org/custom overlay the seed and the pointer texts |
 | `test_selfcommands.py` | `aix self-update`: its units (`is_git_clone`, `version_of`, `git_pull` ok and failing, `update_message`) and the command against a local origin, `aix self-test` on one file and refused from a project, `install.sh` end to end with a local repository, doctor's leftover warning |
 | `test_help.py` | `aix help <topic>` is the Markdown page, aliases and sub-commands, the unknown-topic list, usage and about from the pages, a custom layer replacing a page |

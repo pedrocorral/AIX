@@ -1,9 +1,34 @@
 """10. aix self-install: the link in ~/.local/bin, the PATH line in the shell profiles, idempotence, foreign files,
 stale links, dry run, refusal from a project's copy, the `install aix` alias, `aix version` inside a project."""
-import os, unittest
+import os, subprocess, sys, unittest
 from helpers import KIT, LAUNCHER, LAUNCHER_NAME, install, run, temp_home
 
 BASH = {"SHELL": "/bin/bash"}
+
+
+class WindowsWrapper(unittest.TestCase):
+    """The bytes of aix.cmd: cmd.exe reads a batch file in the console's code page, never in UTF-8."""
+    HOME = r"C:\Users\Göran"
+    ENV = {"LOCALAPPDATA": HOME + r"\AppData\Local", "USERPROFILE": HOME}
+
+    def wrapper(self, launcher: str, codec: str = "cp850") -> bytes:
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import selfinstall; sys.stdout.buffer.write(selfinstall.windows_wrapper(sys.argv[2], dict(a.split('=', 1) for a in sys.argv[4:]), sys.argv[3]))"
+        env = [f"{k}={v}" for k, v in self.ENV.items()]
+        return subprocess.run([sys.executable, "-c", code, str(KIT / ".aix" / "scripts"), launcher, codec, *env], capture_output=True, check=True).stdout
+
+    def test_a_user_folder_outside_ascii_is_written_as_its_variable(self):
+        out = self.wrapper(self.ENV["LOCALAPPDATA"] + r"\aix\kit\.aix\bin\aix.cmd")
+        self.assertEqual(out, b'@echo off\r\nrem # added by aix self-install\r\n"%LOCALAPPDATA%\\aix\\kit\\.aix\\bin\\aix.cmd" %*\r\n')
+        self.assertIn(b'"%USERPROFILE%\\src\\50%% off\\.aix\\bin\\aix.cmd"', self.wrapper(self.HOME + r"\src\50% off\.aix\bin\aix.cmd"), "a literal % is doubled")
+
+    def test_a_path_no_variable_covers_is_in_the_console_code_page(self):
+        elsewhere = r"D:\Kod\Göran\.aix\bin\aix.cmd"
+        self.assertIn("Göran".encode("cp850"), self.wrapper(elsewhere))
+        self.assertNotIn("Göran".encode("utf-8"), self.wrapper(elsewhere))
+        out = self.wrapper(r"D:\код\.aix\bin\aix.cmd")
+        self.assertIn(b"chcp 65001 >nul\r\n", out, "cp850 cannot write Cyrillic: UTF-8 after the console is switched to it")
+        self.assertIn("код".encode("utf-8"), out)
+        self.assertIn("код".encode("utf-8"), self.wrapper(r"D:\код\.aix\bin\aix.cmd", "oem" if os.name != "nt" else "no-such-codec"), "a codec this system lacks")
 
 
 @unittest.skipIf(os.name == "nt", "POSIX link and profile logic; Windows is covered by CI once it runs there")

@@ -10,14 +10,15 @@
      PATH. Never twice (the marker is checked), never edits anything else.
   4. Verification: the `aix` that the new PATH resolves is this clone's launcher; a different one earlier on PATH is
      reported.
-Windows: %LOCALAPPDATA%\\aix\\bin\\aix.cmd (a wrapper calling this clone's aix.cmd) and that folder added to the user
-PATH through PowerShell. --dry-run prints the plan; --no-profile skips step 3."""
+Windows: %LOCALAPPDATA%\\aix\\bin\\aix.cmd (a wrapper calling this clone's aix.cmd, its path through %LOCALAPPDATA% or
+%USERPROFILE% so the file is ASCII whatever the user's name) and that folder added to the user PATH through PowerShell. --dry-run prints the plan; --no-profile skips step 3."""
 import os, shutil, subprocess, sys
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[2]
 LAUNCHER = KIT / ".aix" / "bin" / ("aix.cmd" if os.name == "nt" else "aix")
 MARK = "# added by aix self-install"
+WINDOWS_HOMES = ("LOCALAPPDATA", "USERPROFILE")   # the longest first: the default clone is under the first
 
 
 def home() -> Path:
@@ -42,16 +43,43 @@ def is_kit_clone() -> bool:
 # ---- step 2: the link ---------------------------------------------------------------------------------------------
 
 def link_state(link: Path):
-    """'ok' | 'missing' | 'stale' (symlink elsewhere or broken) | 'foreign' (a real file) | 'wrapper' (our script)"""
+    """'ok' | 'missing' | 'stale' (symlink elsewhere or broken, a wrapper an older release wrote) | 'foreign' (a real file) | 'wrapper' (our script)"""
     if link.is_symlink():
         try:
             return "ok" if link.resolve() == LAUNCHER.resolve() else "stale"
         except OSError:
             return "stale"
-    if link.exists():
-        text = link.read_text(encoding="utf-8", errors="replace") if link.is_file() else ""
-        return "wrapper" if MARK in text and str(LAUNCHER) in text else "foreign"
-    return "missing"
+    return _file_state(link) if link.exists() else "missing"
+
+
+def _file_state(link: Path) -> str:
+    text = link.read_text(encoding="utf-8", errors="replace") if link.is_file() else ""
+    if os.name == "nt" and MARK in text:   # ours: current, or one an older release wrote (a literal path in UTF-8)
+        return "wrapper" if link.read_bytes() == windows_wrapper(str(LAUNCHER), os.environ) else "stale"
+    return "wrapper" if MARK in text and str(LAUNCHER) in text else "foreign"
+
+
+def _through_a_variable(launcher: str, environ) -> str:
+    """The launcher's path for a batch file, its start written as the variable that holds it: the user's folder is
+    where a name has letters outside ASCII, and cmd.exe expands a variable whatever the code page of the file."""
+    literal = launcher.replace("%", "%%")
+    for name in WINDOWS_HOMES:
+        base = environ.get(name, "").rstrip("\\")
+        if base and launcher.lower().startswith(base.lower() + "\\"):
+            return f"%{name}%" + literal[len(base.replace("%", "%%")):]
+    return literal
+
+
+def windows_wrapper(launcher: str, environ, codec: str = "oem") -> bytes:
+    """The bytes of aix.cmd. cmd.exe reads a batch file in the console's code page, not in UTF-8: the file is ASCII
+    when a variable can stand for the part of the path that is not; else it is in that code page; else, for a path
+    the code page cannot write, in UTF-8 after a line that switches the console to it."""
+    lines = ["@echo off", f"rem {MARK}", f'"{_through_a_variable(launcher, environ)}" %*', ""]
+    text = "\r\n".join(lines)
+    try:
+        return text.encode("ascii" if text.isascii() else codec)
+    except (UnicodeEncodeError, LookupError):
+        return "\r\n".join([*lines[:2], "chcp 65001 >nul", *lines[2:]]).encode("utf-8")
 
 
 def _move_aside(link: Path, state: str, dry: bool, actions: list):
@@ -87,7 +115,7 @@ def write_link(link: Path, dry: bool, actions: list):
         return _write_posix_link(link, dry, actions)
     actions.append(f"write   {link} (wrapper calling {LAUNCHER})")
     if not dry:
-        link.write_text(f"@echo off\r\nrem {MARK}\r\n\"{LAUNCHER}\" %*\r\n", encoding="utf-8")
+        link.write_bytes(windows_wrapper(str(LAUNCHER), os.environ))
 
 
 # ---- step 3: PATH ----------------------------------------------------------------------------------------------------

@@ -8,7 +8,8 @@ project's copy of the kit. Steps, each printed:
   python   3.9+ present
   link     ~/.local/bin created if missing; ~/.local/bin/aix -> this clone's launcher. A foreign `aix` there is kept
            as aix.bak; a stale or other-clone link is replaced; a wrapper script where symlinks are impossible.
-           Windows: %LOCALAPPDATA%\aix\bin\aix.cmd wrapping this clone's aix.cmd.
+           Windows: %LOCALAPPDATA%\aix\bin\aix.cmd wrapping this clone's aix.cmd (the path written through
+           %LOCALAPPDATA% or %USERPROFILE%: a user name outside ASCII is no problem).
   path     when ~/.local/bin is not on PATH: one marked line appended to every shell profile found (~/.bashrc,
            ~/.zshrc, ~/.config/fish/config.fish, plus ~/.bash_profile on macOS, ~/.profile if present). Never twice.
            Windows: the folder added to the user PATH (registry, through PowerShell).
