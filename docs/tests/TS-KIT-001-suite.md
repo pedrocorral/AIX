@@ -9,7 +9,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 
 | File | Proves |
 |---|---|
-| `test_kit.py` | the checkout installs, doctor and validate pass, the scripts pass the graph gate, selftests |
+| `test_kit.py` | the checkout installs, doctor and validate pass, the scripts pass the graph gate, selftests, the hand-off never repeats |
 | `test_install.py` | exactly the payload arrives, manifest, links and pointers, idempotence, `--copy`, collisions |
 | `test_upgrade.py` | upgrade from the previous release keeps the project's choices, adds files, flags local edits |
 | `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; a Windows path as a source |

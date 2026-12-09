@@ -40,13 +40,32 @@ def env(home: Path) -> dict:
     return e
 
 
+COMMAND_LIMIT = int(os.environ.get("AIX_TEST_LIMIT", "300"))   # seconds for one aix command; a hang fails its test and names it
+
+
+def _bounded(command: list, cwd: str, env: dict, stdin=None) -> subprocess.CompletedProcess:
+    """Run command with no keyboard (or the given text) and a time limit; on time out, stop it and all it started
+    (on Windows killing the launcher alone leaves the Python it started holding the output open) and fail."""
+    p = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+    try:
+        out, err = p.communicate(stdin, timeout=COMMAND_LIMIT)
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], capture_output=True)
+        p.kill()
+        out, err = p.communicate()
+        raise AssertionError(f"{' '.join(command)} did not finish in {COMMAND_LIMIT} s in {cwd}; stopped\n--- stdout\n{out}\n--- stderr\n{err}")
+    return subprocess.CompletedProcess(command, p.returncode, out, err)
+
+
 def run(args, cwd: Path, home: Path, check: bool = True, **opts):
     """Run the launcher with args; return CompletedProcess (stdout/stderr as text). check=True fails the call on a non-zero
     exit. opts: launcher (another kit's), stdin (text), extra_env (dict)."""
     e = env(home)
     e.update(opts.get("extra_env") or {})
     launcher = opts.get("launcher") or LAUNCHER
-    r = subprocess.run([str(launcher), *map(str, args)], cwd=str(cwd), env=e, capture_output=True, text=True, encoding="utf-8", input=opts.get("stdin"))
+    r = _bounded([str(launcher), *map(str, args)], cwd=str(cwd), env=e, stdin=opts.get("stdin"))
     if check and r.returncode != 0:
         raise AssertionError(f"aix {' '.join(map(str, args))} failed ({r.returncode}) in {cwd}\n--- stdout\n{r.stdout}\n--- stderr\n{r.stderr}")
     return r

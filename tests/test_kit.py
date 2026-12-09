@@ -1,6 +1,6 @@
 """1. The checkout itself: install, doctor, validate, the graph gate on the scripts, the built-in selftests."""
 import unittest
-from helpers import KIT, run, temp_home
+from helpers import KIT, LAUNCHER_NAME, install, run, temp_home
 
 
 class KitSelfChecks(unittest.TestCase):
@@ -47,6 +47,20 @@ class KitSelfChecks(unittest.TestCase):
         for topic in ("install", "upgrade", "instructions", "profile", "code find", "skills"):
             self.assertIn("aix", run(["help", topic], cwd=KIT, home=self.home).stdout, topic)
 
+
+
+class HandOff(unittest.TestCase):
+    """`aix` in a project runs that project's copy; the copy it starts never starts another (2.23.27: on Windows a
+    folder reached by a second name, such as a short 8.3 name, made every copy start one more, without end)."""
+    def test_a_copy_handed_a_command_never_hands_it_on(self):
+        home = temp_home(self); a = home / "a"; b = home / "b"
+        install(home, a); install(home, b)
+        from_a = a / ".aix" / "bin" / LAUNCHER_NAME
+        self.assertIn("(this project's copy)", run(["version"], cwd=b, home=home, launcher=from_a).stdout, "a's copy hands the command to b's")
+        self.assertIn("(this project's copy)", run(["version"], cwd=b, home=home, extra_env={"AIX_HANDED_OFF": "1"}, launcher=b / ".aix" / "bin" / LAUNCHER_NAME).stdout, "the copy of the project itself runs it")
+        r = run(["version"], cwd=b, home=home, extra_env={"AIX_HANDED_OFF": "1"}, launcher=from_a, check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("stopped instead of starting another copy", r.stderr)
 
 if __name__ == "__main__":
     unittest.main()

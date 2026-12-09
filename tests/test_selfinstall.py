@@ -36,7 +36,6 @@ class WindowsWrapper(unittest.TestCase):
             self.assertIn(part, said)
 
 
-@unittest.skipIf(os.name == "nt", "POSIX link and profile logic; Windows is covered by CI once it runs there")
 class WindowsUserPath(unittest.TestCase):
     """The value written to HKCU\\Environment Path: the folder appended once, the other entries as they were."""
     def setUp(self):
@@ -56,6 +55,7 @@ class WindowsUserPath(unittest.TestCase):
         self.assertIsNone(self.with_folder(value + "C:\\u\\aix\\bin\\", r"C:\u\aix\bin"), "a trailing separator is the same folder")
 
 
+@unittest.skipIf(os.name == "nt", "POSIX link and profile logic; Windows is covered by CI once it runs there")
 class SelfInstall(unittest.TestCase):
     def setUp(self):
         self.home = temp_home(self)

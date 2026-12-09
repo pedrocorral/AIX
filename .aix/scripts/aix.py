@@ -37,11 +37,23 @@ def _allowed_outside_a_project(argv) -> bool:
     return bool(argv) and argv[0] in ANYWHERE or argv[:1] == ["install"] or argv[:2] == ["skills", "registry"]
 
 
+HANDED_OFF = "AIX_HANDED_OFF"   # set for the copy a command is handed to, and only for it: that copy never hands it on
+
+
+def _same_folder(a: Path, b: Path) -> bool:
+    """One folder under two names is one folder: a short 8.3 name, another drive letter, a junction or a link (Windows)."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return a.resolve() == b.resolve()
+
+
 def _handoff_to(project: Path, argv, plain_install: bool):
     """Run the project's own copy of the CLI, or explain why it cannot."""
     own = project / ".aix" / "scripts" / "aix.py"
     if own.exists():
         command = [sys.executable, str(own), *argv]
+        os.environ[HANDED_OFF] = "1"
         if os.name == "nt":   # exec on Windows starts the copy and ends this process at once, with code 0: the caller would not wait and no gate could fail
             sys.exit(subprocess.call(command))
         os.execv(sys.executable, command)
@@ -55,6 +67,7 @@ def _handoff_to(project: Path, argv, plain_install: bool):
 
 def reexec_in_project(argv):
     """Run the project's own copy of the CLI so every module resolves ROOT to the project, not to this checkout."""
+    handed_off = os.environ.pop(HANDED_OFF, None) is not None   # read once, then gone: the commands this one starts begin afresh
     if _runs_from_this_checkout(argv):
         return
     plain_install = argv[:1] == ["install"] and "--into" not in argv
@@ -66,8 +79,12 @@ def reexec_in_project(argv):
             return
         sys.exit("aix: not inside an AIX project (no .aix/config.yaml here or above). "
                  "Use `aix install --into DIR` to add AIX to a project, or cd into one.")
-    if project != ROOT:
-        _handoff_to(project, argv, plain_install)
+    if _same_folder(project, ROOT):
+        return
+    if handed_off:   # a copy that thinks it is not the project's would start another, and that one another, without end
+        sys.exit(f"aix: the copy at {ROOT} was started to run in {project} and does not see itself there; "
+                 "stopped instead of starting another copy. Please report this with both paths.")
+    _handoff_to(project, argv, plain_install)
 
 
 def topic_help(name: str):
