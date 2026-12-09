@@ -16,7 +16,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_lessons.py` | the lessons: created empty and linked, never in the kit checkout, index and check (stale, fields, cap), `custom/` merged and `org/` overridden on upgrade, `--override-custom`, `--merge-org` |
 | `test_instructions.py` | enable/disable, rendered files, AGENTS.md blocks, profiles, `aix rules` |
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
-| `test_code.py` | `aix code find` and the code tools, hidden folders, the checklist through a pty |
+| `test_code.py` | `aix code find` and the code tools, hidden folders, the checklist through a pty, clones the same on every run |
 | `test_migration.py` | a 1.x layout migrates on upgrade |
 | `test_agents.py` | agent selection, deselection, backups, `--agents`, upgrade, checklist |
 | `test_gitignore.py` | the .gitignore lines and the `-bak` backups |

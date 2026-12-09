@@ -1,10 +1,19 @@
 """7. The code tools: `aix code find` (list, yes, the checklist through a pseudo-terminal), every tool on a project whose
 code is outside the conventional folders, hidden and dependency folders ignored."""
 import os, unittest
-from helpers import config, fixture, install, project_cmd, temp_home
+from helpers import KIT, config, fixture, install, project_cmd, run, temp_home
 
 TOOLS = (["code", "graph"], ["code", "complexity"], ["code", "dead"], ["code", "clones"], ["code", "style"], ["code", "stats"],
          ["code", "security"], ["code", "vulnerabilities"])
+
+
+class SameOnEveryRun(unittest.TestCase):
+    """Python changes the hash of text with every process: a report must not depend on it."""
+    def test_clones_are_the_same_under_another_hash_seed(self):
+        home = temp_home(self)
+        first, second = (run(["code", "clones"], cwd=KIT, home=home, extra_env={"PYTHONHASHSEED": seed}).stdout for seed in ("1", "3"))
+        self.assertRegex(first, r"near-clones [1-9]\d*", "the kit's own code has near-clones to compare")
+        self.assertEqual(first, second, "the pairs, their percentages and their order")
 
 
 class FlatProject(unittest.TestCase):

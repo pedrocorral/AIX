@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.23.23 — 2026-12-09
+
+- `aix code clones` gave another count of near-clones on every run: 97, 104 and 120 on the kit's own code with three values of `PYTHONHASHSEED`. Winnowing keeps the smallest hash of each window of k-grams, and the hash was Python's own, which changes for text with every process; so which k-grams stood for a function, and which pairs reached the similarity asked, changed too. The k-grams are hashed with BLAKE2 (8 bytes) now: the same pairs and percentages on every run and every system (104 on the kit, the three outputs equal byte for byte), in 1.7 s as before. Pairs and groups of equal weight are ordered by name. The exact groups were not affected, and the gate counts only those, so no gate changed by the run; the list of near-clones a person reads did.
+- Tests: `tests/test_code.py`, the clone report under two hash seeds.
+
 ## 2.23.22 — 2026-12-09
 
 - Windows, from an audit of how the scripts handle paths and output (read, not run on Windows). Two things would have gone wrong and are corrected at their source.

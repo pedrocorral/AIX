@@ -1,6 +1,6 @@
 """`aix code clones`: exact clones (equal normalised structure) and near clones (Dice overlap of winnowed
 k-gram fingerprints) among the functions of every supported language."""
-import ast, re
+import ast, hashlib, re
 from collections import defaultdict
 from pathlib import Path
 from heads import FUNC_HEAD, KEYWORDS, TOKEN, blank_children, brace_block, children_of, context_label, head_body, js_units
@@ -138,11 +138,18 @@ def functions_for_clones(roots):
     return out
 
 
+def _stable(tokens) -> int:
+    """A number for a run of tokens that is the same in every process. Python's own `hash` of text changes from run
+    to run, and winnowing keeps the smallest number of each window: with it, which k-grams stand for a function,
+    and so which pairs reach the similarity asked, changed with the run."""
+    return int.from_bytes(hashlib.blake2b("\x00".join(map(str, tokens)).encode("utf-8", "replace"), digest_size=8).digest(), "big")
+
+
 def fingerprints(tokens) -> set:
     """Winnowing (Schleimer, Wilkerson & Aiken 2003): hash every k-gram, keep the minimum of each window."""
     if len(tokens) < KGRAM:
-        return {hash(tuple(tokens))}
-    grams = [hash(tuple(tokens[i:i + KGRAM])) for i in range(len(tokens) - KGRAM + 1)]
+        return {_stable(tokens)}
+    grams = [_stable(tokens[i:i + KGRAM]) for i in range(len(tokens) - KGRAM + 1)]
     if len(grams) <= WINDOW:
         return set(grams)
     return {min(grams[i:i + WINDOW]) for i in range(len(grams) - WINDOW + 1)}
@@ -187,13 +194,13 @@ def find_clones(funcs, similarity):
     """Exact groups (equal normalised sequences) and near pairs (Dice overlap of fingerprints >= similarity %)."""
     by_hash = defaultdict(list)
     for fx in funcs:
-        by_hash[hash(tuple(fx[4]))].append(fx)
+        by_hash[_stable(fx[4])].append(fx)
     exact = [g for g in by_hash.values() if len(g) > 1]
     in_exact = {fx[0] for g in exact for fx in g}
     prints = {fx[0]: fingerprints(fx[4]) for fx in funcs}
     near = _near_pairs(funcs, prints, in_exact, similarity)
-    exact.sort(key=lambda g: -len(g) * g[0][3])
-    near.sort(key=lambda x: -(x[0] * min(x[1][3], x[2][3])))
+    exact.sort(key=lambda g: (-len(g) * g[0][3], g[0][0]))   # equal weights by name: the same order on every run
+    near.sort(key=lambda x: (-(x[0] * min(x[1][3], x[2][3])), x[1][0], x[2][0]))
     return exact, near
 
 
