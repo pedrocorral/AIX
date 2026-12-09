@@ -28,8 +28,11 @@ folder to your shell profile, verifies):
 curl -fsSL https://raw.githubusercontent.com/pedrocorral/AIX/main/install.sh | sh
 ```
 
-Windows, PowerShell: `irm https://raw.githubusercontent.com/pedrocorral/AIX/main/install.ps1 | iex`. Already cloned?
-`./.aix/bin/aix self-install` does the same from your clone (`--dry-run` shows the plan). Then, in a new terminal:
+Windows, PowerShell (Git and Python 3.10+ installed first; tick "Add python.exe to PATH" in the Python installer):
+`irm https://raw.githubusercontent.com/pedrocorral/AIX/main/install.ps1 | iex`. It ends with `aix version`, or with a red line
+that names what failed. Already cloned? `./.aix/bin/aix self-install` (Windows: `.\.aix\bin\aix.cmd self-install`) does the
+same from your clone (`--dry-run` shows the plan). `aix` not recognised in a new terminal? A terminal inside another
+program (an editor, Windows Terminal started earlier) may keep the PATH it started with: restart that program. Then, in a new terminal:
 
 ```bash
 aix install --into my-app     # copies the kit into the project, links skills into every agent runtime, asks which folders hold code

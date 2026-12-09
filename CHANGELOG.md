@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.23.26 — 2026-12-09
+
+- Windows: after `irm …/install.ps1 | iex` had run without a red line, a new PowerShell did not know `aix` (reported from a real Windows 2026-12-09; the cause on that machine is not yet known). Reading every step found four ways the installer could fail without saying so; all four are corrected.
+- `install.ps1` ended with `exit`: run through `iex`, that closes the PowerShell window, and every message with it. It returns now, and a failure is a red line naming its cause.
+- `install.ps1` used the PATH of the window it ran in. After installing Git or Python, a window opened earlier does not see them, and `python` is the Microsoft Store's shortcut, which the old check accepted as Python. The installer now reads the PATH a new window would get, and accepts a Python only when it runs (3.9+).
+- `install.ps1` went on when `git clone`, `git pull` or `aix self-install` failed. Each one is checked now, and the installer ends with `aix version` in the same window: `aix` works there at once, and in every window opened afterwards.
+- `aix self-install` added its folder to the user PATH through PowerShell's `[Environment]::SetEnvironmentVariable`, which failed when the user had no PATH of their own and rewrote `%JAVA_HOME%\bin`-like entries as fixed paths. The new `winpath.py` writes `HKCU\Environment` itself (an absent PATH becomes one entry, the other entries and the value's type are kept, never twice) and tells Windows the environment changed, as the Environment Variables dialog does.
+- Checked: `self-install` under Wine 10 with Python 3.12 for Windows, three cases, the registry read before and after: no user PATH; a PATH holding `%USERPROFILE%\tools;%JAVA_HOME%\bin` (kept as written, the folder appended); a second run (nothing written, `aix` found by a new process). Not checked: `install.ps1` itself, which has still never run (the box has no PowerShell); the person who reported the problem is to run it on the real Windows.
+- README: the Windows steps (Git and Python first, "Add python.exe to PATH"), the Windows form of `self-install` from a clone, and what to do when `aix` is not recognised. Tests: `tests/test_selfinstall.py`, the PATH value written (absent or empty PATH, `%VAR%` kept, a folder with a trailing `\` is the same folder).
+
 ## 2.23.25 — 2026-12-09
 
 - No change to the kit's behaviour: three more runs under Wine 10, to close what 2.23.24 left unchecked, and one correction to the tests. Wine is not Windows; nothing here ran on a real Windows, and `install.ps1` has never run (the box has no PowerShell).

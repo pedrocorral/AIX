@@ -11,7 +11,7 @@
   4. Verification: the `aix` that the new PATH resolves is this clone's launcher; a different one earlier on PATH is
      reported.
 Windows: %LOCALAPPDATA%\\aix\\bin\\aix.cmd (a wrapper calling this clone's aix.cmd, its path through %LOCALAPPDATA% or
-%USERPROFILE% so the file is ASCII whatever the user's name) and that folder added to the user PATH through PowerShell. --dry-run prints the plan; --no-profile skips step 3."""
+%USERPROFILE% so the file is ASCII whatever the user's name) and that folder added to the user PATH in the registry (winpath.py). --dry-run prints the plan; --no-profile skips step 3."""
 import os, shutil, subprocess, sys
 from pathlib import Path
 
@@ -175,15 +175,21 @@ def extend_path(dry: bool, actions: list) -> bool:
 
 
 def extend_path_windows(folder: Path, dry: bool, actions: list) -> bool:
-    ps = f"$p=[Environment]::GetEnvironmentVariable('Path','User'); if(($p -split ';') -notcontains '{folder}'){{[Environment]::SetEnvironmentVariable('Path', ($p.TrimEnd(';') + ';{folder}'), 'User'); 'added'}} else {{'present'}}"
-    actions.append(f"path    add {folder} to the user PATH (registry, via PowerShell)")
+    """Add folder to the user PATH in the registry. True: a new terminal is needed (this one was started before)."""
+    import winpath
+    actions.append(f"path    add {folder} to the user PATH (registry HKCU\\Environment)")
     if dry:
         return True
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True)
-    if r.returncode != 0:
-        actions[-1] += f"  FAILED: {r.stderr.strip() or r.stdout.strip()}; add it by hand (System Properties > Environment Variables)"
+    try:
+        written = winpath.add(str(folder))
+    except OSError as e:
+        actions[-1] += f"  FAILED: {e}. Add it by hand: Start > 'Edit environment variables for your account' > Path > New"
         return False
-    return "added" in r.stdout
+    if not written:
+        actions[-1] = f"path    {folder} is in the user PATH already; this terminal was opened before it was added"
+    elif not winpath.announce():
+        actions[-1] += "  (Windows was not told: sign out and in if a new terminal does not find aix)"
+    return True
 
 
 # ---- step 4: verification ---------------------------------------------------------------------------------------------

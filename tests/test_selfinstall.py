@@ -37,6 +37,25 @@ class WindowsWrapper(unittest.TestCase):
 
 
 @unittest.skipIf(os.name == "nt", "POSIX link and profile logic; Windows is covered by CI once it runs there")
+class WindowsUserPath(unittest.TestCase):
+    """The value written to HKCU\\Environment Path: the folder appended once, the other entries as they were."""
+    def setUp(self):
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import winpath
+        self.with_folder = winpath.with_folder
+
+    def test_an_absent_or_empty_path_becomes_the_folder(self):
+        self.assertEqual(self.with_folder(None, r"C:\u\aix\bin"), r"C:\u\aix\bin")
+        self.assertEqual(self.with_folder("", r"C:\u\aix\bin"), r"C:\u\aix\bin")
+        self.assertEqual(self.with_folder(";", r"C:\u\aix\bin"), r"C:\u\aix\bin")
+
+    def test_appended_once_variables_kept(self):
+        value = r"%USERPROFILE%\AppData\Local\Microsoft\WindowsApps;%JAVA_HOME%\bin;"
+        self.assertEqual(self.with_folder(value, r"C:\u\aix\bin"), value.rstrip(";") + r";C:\u\aix\bin")
+        self.assertIsNone(self.with_folder(value + r"C:\u\aix\bin", r"C:\u\aix\bin"))
+        self.assertIsNone(self.with_folder(value + "C:\\u\\aix\\bin\\", r"C:\u\aix\bin"), "a trailing separator is the same folder")
+
+
 class SelfInstall(unittest.TestCase):
     def setUp(self):
         self.home = temp_home(self)

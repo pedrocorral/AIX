@@ -20,7 +20,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_migration.py` | a 1.x layout migrates on upgrade |
 | `test_agents.py` | agent selection, deselection, backups, `--agents`, upgrade, checklist |
 | `test_gitignore.py` | the .gitignore lines and the `-bak` backups |
-| `test_selfinstall.py` | link, shell profiles, idempotence, dry run, refusal, `aix version`, the Windows wrapper in ASCII |
+| `test_selfinstall.py` | link, shell profiles, idempotence, dry run, refusal, `aix version`, the Windows wrapper in ASCII, the Windows user PATH value |
 | `test_selfcommands.py` | `self-update` units and command, `self-test`, `install.sh`, doctor leftovers |
 | `test_help.py` | the help pages: Markdown per topic, aliases, unknown topic, usage/about, a layer replacing a page, output the terminal cannot write |
 | `test_csharpgraph.py` | C#: edges from named types in visible namespaces, partial types as one node, the nearest project, calls by declared receiver type (members, return types, casts, indexers, initialisers, overrides), dead modules and methods, clones, the contract of a file |
