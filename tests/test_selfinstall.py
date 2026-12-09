@@ -32,7 +32,7 @@ class WindowsWrapper(unittest.TestCase):
         code = "import sys; sys.path.insert(0, sys.argv[1]); import selfinstall; print(selfinstall.unwritable(sys.argv[2]))"
         said = subprocess.run([sys.executable, "-c", code, str(KIT / ".aix" / "scripts"), r"D:\код\aix"], capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PYTHONIOENCODING": "utf-8"}, check=True).stdout
-        for part in ("link    FAILED: D:\\код\\aix has letters this Windows cannot write in a .cmd file", "Move the AIX folder", "Nothing was written"):
+        for part in ("link    FAILED: D:\\код\\aix has letters this Windows cannot write in a .cmd file", "Move the AIX folder", "No link was written"):
             self.assertIn(part, said)
 
 

@@ -68,16 +68,18 @@ def source_files(roots, ext: dict = EXT):
         base = (ROOT / root) if not Path(root).is_absolute() else Path(root)
         if not base.exists():
             continue
-        for f in ([base] if base.is_file() else base.rglob("*")):  # SKIP applies below the given base only: an explicit `.aix/scripts` target is measured
+        for f in ([base] if base.is_file() else sorted(base.rglob("*"))):  # in one order on every system; SKIP applies below the given base only: an explicit `.aix/scripts` target is measured
             if _is_source(f, base, ext):
                 yield f  # empty files (bare __init__.py) are not nodes
 
 
 def rel(p: Path) -> str:
+    """The path from the project root, with `/` on every system: it names a node, and the configuration, the
+    isolations and every report write and compare paths that way."""
     try:
-        return str(p.resolve().relative_to(ROOT))
+        return p.resolve().relative_to(ROOT).as_posix()
     except ValueError:
-        return str(p)
+        return p.as_posix()
 
 
 def csharp_test(p: Path) -> bool:

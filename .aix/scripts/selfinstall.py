@@ -110,7 +110,7 @@ def unwritable(kit: Path) -> str:
     """What to tell the person whose clone no batch file can name."""
     return (f"link    FAILED: {kit} has letters this Windows cannot write in a .cmd file.\n"
             "          Move the AIX folder to a path with plain letters (for example C:\\aix) or to your user folder,\n"
-            "          then run `aix self-install` again. Nothing was written.")
+            "          then run `aix self-install` again. No link was written.")
 
 
 def write_link(link: Path, dry: bool, actions: list) -> bool:

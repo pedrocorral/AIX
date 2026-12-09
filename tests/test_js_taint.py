@@ -218,8 +218,12 @@ class JsTaint(unittest.TestCase):
         install(self.home, self.project)
         self.out = project_cmd(self.project, self.home, "code", "vulnerabilities", "--taint", "src").stdout
 
+    def of(self, name: str) -> str:
+        """The report of one file: the report of the folder shows the first 20 findings of a row, in the order of the files."""
+        return project_cmd(self.project, self.home, "code", "vulnerabilities", "--taint", f"src/{name}").stdout
+
     def found(self, name: str) -> dict:
-        return {int(m.group(1)): m.group(2) for m in re.finditer(rf"src/{re.escape(name)}:(\d+)  input reaches [^(]+\((CWE-\d+)\)", self.out)}
+        return {int(m.group(1)): m.group(2) for m in re.finditer(rf"src/{re.escape(name)}:(\d+)  input reaches [^(]+\((CWE-\d+)\)", self.of(name))}
 
     def check(self, name):
         self.assertEqual(self.found(name), expected(SAMPLES[name]), f"\n{self.out}")
@@ -243,7 +247,7 @@ class JsTaint(unittest.TestCase):
         narrowed = project_cmd(self.project, self.home, "code", "vulnerabilities", "--taint", "src/__tests__").stdout
         self.assertRegex(narrowed, r"x\.test\.js:4  [^\n]*\[test\]")
         self.assertRegex(self.out, r"\.\.\. \d+ more \(narrow the path", "a register row shows 20 findings and says how many it hides")
-        self.assertRegex(self.out, r"server\.js:\d+  [^\n]*\[accepted: demo of the marker\]")
+        self.assertRegex(self.of("server.js"), r"server\.js:\d+  [^\n]*\[accepted: demo of the marker\]")
         self.check("app.py")
         self.assertIn("taint paths (Python, JS/TS, Java, ABAP, C#)", self.out)
 

@@ -30,11 +30,11 @@ def _python_from_declaration(root: Path):
     for f in _first(root, ["pyproject.toml"]):
         m = re.search(r'requires-python\s*=\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="replace"))
         if m and _min_version(m.group(1)):
-            return _min_version(m.group(1)), f"Python {m.group(1)}", f"{f.relative_to(root)} requires-python"
+            return _min_version(m.group(1)), f"Python {m.group(1)}", f"{f.relative_to(root).as_posix()} requires-python"
     for f in _first(root, [".python-version"]):
         v = _min_version(f.read_text(encoding="utf-8").strip())
         if v:
-            return v, f"Python {v[0]}.{v[1]}", str(f.relative_to(root))
+            return v, f"Python {v[0]}.{v[1]}", f.relative_to(root).as_posix()
     return None
 
 
@@ -44,7 +44,7 @@ def _python_from_venv(root: Path):
     for f in [v for v in candidates if v.is_file()]:
         m = re.search(r"^version(?:_info)?\s*=\s*(\d+)\.(\d+)", f.read_text(encoding="utf-8", errors="replace"), re.M)
         if m:
-            return (int(m.group(1)), int(m.group(2))), f"Python {m.group(1)}.{m.group(2)}", f"{f.relative_to(root)} (venv)"
+            return (int(m.group(1)), int(m.group(2))), f"Python {m.group(1)}.{m.group(2)}", f"{f.relative_to(root).as_posix()} (venv)"
     return None
 
 
@@ -87,12 +87,12 @@ def javascript(root: Path):
     for f in _first(root, ["tsconfig.json", "tsconfig.base.json"]):
         m = re.search(r'"target"\s*:\s*"([^"]+)"', f.read_text(encoding="utf-8", errors="replace"))
         if m and m.group(1).lower() in ES_TARGETS:
-            return (ES_TARGETS[m.group(1).lower()],), f"TypeScript, target {m.group(1)}", f"{f.relative_to(root)} compilerOptions.target"
+            return (ES_TARGETS[m.group(1).lower()],), f"TypeScript, target {m.group(1)}", f"{f.relative_to(root).as_posix()} compilerOptions.target"
     for f in _first(root, ["package.json"]):
         node = _engines_node(f)
         if node and _min_version(node):
             year = _node_year(_min_version(node)[0])
-            return (year,), f"Node {node} (≈ ES{year})", f"{f.relative_to(root)} engines.node"
+            return (year,), f"Node {node} (≈ ES{year})", f"{f.relative_to(root).as_posix()} engines.node"
     return None, "JavaScript: target unknown", "no tsconfig target or engines.node"
 
 
@@ -101,11 +101,11 @@ def rust(root: Path):
         text = f.read_text(encoding="utf-8", errors="replace")
         m = re.search(r'rust-version\s*=\s*"(\d+)\.(\d+)', text)
         if m:
-            return (int(m.group(1)), int(m.group(2))), f"Rust {m.group(1)}.{m.group(2)}", f"{f.relative_to(root)} rust-version"
+            return (int(m.group(1)), int(m.group(2))), f"Rust {m.group(1)}.{m.group(2)}", f"{f.relative_to(root).as_posix()} rust-version"
         m = re.search(r'edition\s*=\s*"(\d{4})"', text)
         if m:
             floor = {"2015": (1, 0), "2018": (1, 31), "2021": (1, 56), "2024": (1, 85)}.get(m.group(1), (1, 0))
-            return floor, f"Rust edition {m.group(1)} (≥ {floor[0]}.{floor[1]})", f"{f.relative_to(root)} edition"
+            return floor, f"Rust edition {m.group(1)} (≥ {floor[0]}.{floor[1]})", f"{f.relative_to(root).as_posix()} edition"
     return None, "Rust: version unknown", "no Cargo.toml"
 
 
@@ -113,11 +113,11 @@ def java(root: Path):
     for f in _first(root, ["pom.xml"]):
         m = re.search(r"<(?:maven\.compiler\.(?:release|source)|java\.version|release)>\s*(?:1\.)?(\d+)", f.read_text(encoding="utf-8", errors="replace"))
         if m:
-            return (int(m.group(1)),), f"Java {m.group(1)}", f"{f.relative_to(root)}"
+            return (int(m.group(1)),), f"Java {m.group(1)}", f"{f.relative_to(root).as_posix()}"
     for f in _first(root, ["build.gradle", "build.gradle.kts"]):
         m = re.search(r"(?:languageVersion\s*=?\s*JavaLanguageVersion\.of\(|sourceCompatibility\s*=?\s*(?:JavaVersion\.VERSION_)?['\"]?(?:1\.)?)(\d+)", f.read_text(encoding="utf-8", errors="replace"))
         if m:
-            return (int(m.group(1)),), f"Java {m.group(1)}", f"{f.relative_to(root)}"
+            return (int(m.group(1)),), f"Java {m.group(1)}", f"{f.relative_to(root).as_posix()}"
     return None, "Java: version unknown", "no pom.xml / build.gradle"
 
 
@@ -142,13 +142,13 @@ def _csharp_in(f: Path, root: Path):
     m = re.search(r"<LangVersion>\s*(\d+)(?:\.(\d+))?", text)
     if m:
         version = (int(m.group(1)),) + ((int(m.group(2)),) if m.group(2) and m.group(2) != "0" else ())
-        return version, f"C# {'.'.join(map(str, version))}", f"{f.relative_to(root)} LangVersion"
+        return version, f"C# {'.'.join(map(str, version))}", f"{f.relative_to(root).as_posix()} LangVersion"
     m = re.search(r"<TargetFrameworks?>([^<]+)<", text)
     known = sorted((v, t) for v, t in ((_csharp_of_target(t.strip()), t.strip()) for t in (m.group(1).split(";") if m else [])) if v)
     if not known:
         return None
     version, target = known[0]
-    return version, f"C# {'.'.join(map(str, version))} ({target})", f"{f.relative_to(root)} TargetFramework"
+    return version, f"C# {'.'.join(map(str, version))} ({target})", f"{f.relative_to(root).as_posix()} TargetFramework"
 
 
 def _folders(root: Path, depth: int = 3):

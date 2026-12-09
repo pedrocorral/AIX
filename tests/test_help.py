@@ -22,6 +22,14 @@ class HelpPages(unittest.TestCase):
         self.assertEqual(run(["help", "rules"], cwd=KIT, home=self.home).stdout, run(["help", "instructions"], cwd=KIT, home=self.home).stdout)
         self.assertEqual(run(["help", "self-test"], cwd=KIT, home=self.home).stdout, run(["help", "self-install"], cwd=KIT, home=self.home).stdout)
 
+    def test_output_the_terminal_cannot_write_does_not_stop_a_command(self):
+        ascii_only = {"PYTHONIOENCODING": "ascii"}   # as a pipe on Windows with a legacy code page: no dash, no arrow
+        guide = run(["guide"], cwd=KIT, home=self.home, extra_env=ascii_only)
+        self.assertIn("The AIX guide ? `aix guide <chapter>`", guide.stdout, "the character is replaced, the command goes on")
+        for command in (["code", "stats", ".aix/scripts/aix.py"], ["code", "graph", ".aix/scripts"], ["help", "code", "style"]):
+            self.assertNotIn("UnicodeEncodeError", run(command, cwd=KIT, home=self.home, extra_env=ascii_only, check=False).stderr, command)
+        self.assertEqual(run(["self-install", "--dry-run"], cwd=KIT, home=self.home, extra_env=ascii_only).returncode, 0)
+
     def test_every_page_has_a_topic(self):
         for page in HELP.glob("*.md"):
             if page.name in ("INDEX.md", "usage.md", "about.md"):

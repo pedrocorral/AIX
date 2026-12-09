@@ -79,7 +79,7 @@ def scan_code():
     hits = defaultdict(set)
     for f in _code_files():
         for rid in _markers_in(f):
-            hits[rid].add(str(f.relative_to(ROOT)))
+            hits[rid].add(f.relative_to(ROOT).as_posix())
     return hits
 
 

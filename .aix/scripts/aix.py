@@ -245,5 +245,18 @@ def _reapply(command: str):
     gitignore.ask_and_apply(ROOT, label=f"aix {command}")
 
 
+def _output_that_never_fails():
+    """Reports and help use characters outside ASCII. A pipe on Windows takes the legacy code page, where printing
+    one of them stops the command: a pipe gets UTF-8 there, and nowhere does a character the output cannot write
+    stop a command (it is replaced). The scripts this one starts inherit the same."""
+    chosen = os.environ.get("PYTHONIOENCODING", "") or ("utf-8" if os.name == "nt" else "")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding=chosen.split(":")[0] if chosen and not stream.isatty() else None, errors="replace")
+    if chosen and ":" not in chosen:
+        os.environ["PYTHONIOENCODING"] = chosen + ":replace"
+
+
 if __name__ == "__main__":
+    _output_that_never_fails()
     main(sys.argv[1:])
