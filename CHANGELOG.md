@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.23.21 — 2026-12-09
+
+- `aix self-install` on Windows, a clone outside the user folder in a path the console's code page cannot write (`D:\код\aix` on a Western Windows): no batch file can name that path, so the command now stops with `link    FAILED: ... has letters this Windows cannot write in a .cmd file`, asks to move the clone, writes nothing, leaves PATH as it is and exits 1. 2.23.20 wrote such a wrapper in UTF-8 after `chcp 65001`; that was tried under Wine 10 and the lines after `chcp` were still read in the old code page.
+- The wrappers of 2.23.20 were run under Wine 10's cmd against a launcher that prints its arguments (the bytes `selfinstall.windows_wrapper` writes; not the whole command: the Wine box has no Python): the wrapper 2.23.19 wrote fails for `C:\users\box\Göran\AppData\Local` as reported; the `%LOCALAPPDATA%` form, the `%USERPROFILE%` form with a `%` in the path and the code-page form (`C:\kod\Göran`) run the launcher. Wine is not Windows: evidence, not proof.
+- Tests: `tests/test_selfinstall.py`, the Windows wrapper (3 tests).
+
 ## 2.23.20 — 2026-12-09
 
 - `aix self-install` on Windows with a user folder outside ASCII (`C:\Users\Göran`): the last step failed with "The system cannot find the path specified". The wrapper `%LOCALAPPDATA%\aix\bin\aix.cmd` held the clone's path as UTF-8, and cmd.exe reads a batch file in the console's code page. The wrapper now writes the start of the path as the variable that holds it (`"%LOCALAPPDATA%\aix\kit\.aix\bin\aix.cmd" %*`, else `%USERPROFILE%`), so the file is ASCII; a clone no variable covers is written in the console's code page, and a path that code page cannot write in UTF-8 after `chcp 65001`. A `%` in a path is doubled. A wrapper an older release wrote is replaced on the next `aix self-install` (before, any wrapper of ours was left as it was). Reported by a colleague; not run on Windows here: `tests/test_selfinstall.py` checks the bytes of the wrapper (2 tests).

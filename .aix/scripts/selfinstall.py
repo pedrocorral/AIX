@@ -70,16 +70,16 @@ def _through_a_variable(launcher: str, environ) -> str:
     return literal
 
 
-def windows_wrapper(launcher: str, environ, codec: str = "oem") -> bytes:
+def windows_wrapper(launcher: str, environ, codec: str = "oem"):
     """The bytes of aix.cmd. cmd.exe reads a batch file in the console's code page, not in UTF-8: the file is ASCII
-    when a variable can stand for the part of the path that is not; else it is in that code page; else, for a path
-    the code page cannot write, in UTF-8 after a line that switches the console to it."""
-    lines = ["@echo off", f"rem {MARK}", f'"{_through_a_variable(launcher, environ)}" %*', ""]
-    text = "\r\n".join(lines)
+    when a variable can stand for the part of the path that is not; else it is in that code page; None for a path
+    the code page cannot write (no batch file can name it: switching the page inside the file was tried and the
+    lines after it were still read in the old one)."""
+    text = "\r\n".join(["@echo off", f"rem {MARK}", f'"{_through_a_variable(launcher, environ)}" %*', ""])
     try:
         return text.encode("ascii" if text.isascii() else codec)
     except (UnicodeEncodeError, LookupError):
-        return "\r\n".join([*lines[:2], "chcp 65001 >nul", *lines[2:]]).encode("utf-8")
+        return None
 
 
 def _move_aside(link: Path, state: str, dry: bool, actions: list):
@@ -106,16 +106,28 @@ def _write_posix_link(link: Path, dry: bool, actions: list):
         actions[-1] = f"write   {link} (wrapper: this filesystem cannot symlink)"
 
 
-def write_link(link: Path, dry: bool, actions: list):
+def unwritable(kit: Path) -> str:
+    """What to tell the person whose clone no batch file can name."""
+    return (f"link    FAILED: {kit} has letters this Windows cannot write in a .cmd file.\n"
+            "          Move the AIX folder to a path with plain letters (for example C:\\aix) or to your user folder,\n"
+            "          then run `aix self-install` again. Nothing was written.")
+
+
+def write_link(link: Path, dry: bool, actions: list) -> bool:
+    """False when the link cannot be made: nothing is written then, and what is there stays."""
     state = link_state(link)
     if state == "ok" or (state == "wrapper" and os.name == "nt"):
-        actions.append(f"link    {link} already points to this clone"); return
+        actions.append(f"link    {link} already points to this clone"); return True
+    wrapper = windows_wrapper(str(LAUNCHER), os.environ) if os.name == "nt" else b""
+    if wrapper is None:
+        actions.append(unwritable(KIT)); return False
     _move_aside(link, state, dry, actions)
     if os.name != "nt":
-        return _write_posix_link(link, dry, actions)
+        _write_posix_link(link, dry, actions); return True
     actions.append(f"write   {link} (wrapper calling {LAUNCHER})")
     if not dry:
-        link.write_bytes(windows_wrapper(str(LAUNCHER), os.environ))
+        link.write_bytes(wrapper)
+    return True
 
 
 # ---- step 3: PATH ----------------------------------------------------------------------------------------------------
@@ -231,7 +243,8 @@ def _install(dry: bool, no_profile: bool, actions: list):
     ok = python_ok(actions)
     folder = bin_dir()
     _ensure_bin_dir(folder, dry, actions)
-    write_link(folder / ("aix.cmd" if os.name == "nt" else "aix"), dry, actions)
+    if not write_link(folder / ("aix.cmd" if os.name == "nt" else "aix"), dry, actions):
+        return False, False   # no link: PATH is left as it is, there is nothing to verify
     needs_new_shell = False if no_profile else extend_path(dry, actions)
     if not dry:
         ok = verify(actions) and ok

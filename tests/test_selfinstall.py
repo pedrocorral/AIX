@@ -12,7 +12,7 @@ class WindowsWrapper(unittest.TestCase):
     ENV = {"LOCALAPPDATA": HOME + r"\AppData\Local", "USERPROFILE": HOME}
 
     def wrapper(self, launcher: str, codec: str = "cp850") -> bytes:
-        code = "import sys; sys.path.insert(0, sys.argv[1]); import selfinstall; sys.stdout.buffer.write(selfinstall.windows_wrapper(sys.argv[2], dict(a.split('=', 1) for a in sys.argv[4:]), sys.argv[3]))"
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import selfinstall; out = selfinstall.windows_wrapper(sys.argv[2], dict(a.split('=', 1) for a in sys.argv[4:]), sys.argv[3]); sys.stdout.buffer.write(b'NONE' if out is None else out)"
         env = [f"{k}={v}" for k, v in self.ENV.items()]
         return subprocess.run([sys.executable, "-c", code, str(KIT / ".aix" / "scripts"), launcher, codec, *env], capture_output=True, check=True).stdout
 
@@ -25,10 +25,15 @@ class WindowsWrapper(unittest.TestCase):
         elsewhere = r"D:\Kod\Göran\.aix\bin\aix.cmd"
         self.assertIn("Göran".encode("cp850"), self.wrapper(elsewhere))
         self.assertNotIn("Göran".encode("utf-8"), self.wrapper(elsewhere))
-        out = self.wrapper(r"D:\код\.aix\bin\aix.cmd")
-        self.assertIn(b"chcp 65001 >nul\r\n", out, "cp850 cannot write Cyrillic: UTF-8 after the console is switched to it")
-        self.assertIn("код".encode("utf-8"), out)
-        self.assertIn("код".encode("utf-8"), self.wrapper(r"D:\код\.aix\bin\aix.cmd", "oem" if os.name != "nt" else "no-such-codec"), "a codec this system lacks")
+        self.assertEqual(self.wrapper(r"D:\код\.aix\bin\aix.cmd"), b"NONE", "cp850 cannot write Cyrillic and no batch file can name the path: no wrapper")
+        self.assertEqual(self.wrapper(r"D:\код\.aix\bin\aix.cmd", "no-such-codec"), b"NONE")
+
+    def test_the_person_is_told_to_move_a_clone_no_batch_file_can_name(self):
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import selfinstall; print(selfinstall.unwritable(sys.argv[2]))"
+        said = subprocess.run([sys.executable, "-c", code, str(KIT / ".aix" / "scripts"), r"D:\код\aix"], capture_output=True, text=True, encoding="utf-8",
+                              env={**os.environ, "PYTHONIOENCODING": "utf-8"}, check=True).stdout
+        for part in ("link    FAILED: D:\\код\\aix has letters this Windows cannot write in a .cmd file", "Move the AIX folder", "Nothing was written"):
+            self.assertIn(part, said)
 
 
 @unittest.skipIf(os.name == "nt", "POSIX link and profile logic; Windows is covered by CI once it runs there")

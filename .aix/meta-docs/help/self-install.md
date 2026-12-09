@@ -9,7 +9,9 @@ project's copy of the kit. Steps, each printed:
   link     ~/.local/bin created if missing; ~/.local/bin/aix -> this clone's launcher. A foreign `aix` there is kept
            as aix.bak; a stale or other-clone link is replaced; a wrapper script where symlinks are impossible.
            Windows: %LOCALAPPDATA%\aix\bin\aix.cmd wrapping this clone's aix.cmd (the path written through
-           %LOCALAPPDATA% or %USERPROFILE%: a user name outside ASCII is no problem).
+           %LOCALAPPDATA% or %USERPROFILE%: a user name outside ASCII is no problem). A clone outside the user
+           folder, in a path with letters the console's code page cannot write, cannot be named by a .cmd file:
+           the command says so, writes nothing and asks to move the clone.
   path     when ~/.local/bin is not on PATH: one marked line appended to every shell profile found (~/.bashrc,
            ~/.zshrc, ~/.config/fish/config.fish, plus ~/.bash_profile on macOS, ~/.profile if present). Never twice.
            Windows: the folder added to the user PATH (registry, through PowerShell).
