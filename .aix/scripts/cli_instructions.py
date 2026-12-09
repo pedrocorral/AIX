@@ -35,7 +35,7 @@ def _edit_config_list(text: str, key: str, add, remove) -> str:
     items = [x for x in items if x != remove] + ([add] if add and add not in items else [])
     line = f"{key}: [" + ", ".join(items) + "]"
     if m:
-        return re.sub(rf"^{key}:.*$", line, text, count=1, flags=re.M)
+        return re.sub(rf"^{key}:.*$", lambda _: line, text, count=1, flags=re.M)
     return text.rstrip("\n") + "\n" + line + "   # managed by `aix instructions enable|disable`\n"
 
 

@@ -36,7 +36,7 @@ INLINE_TESTS = re.compile(r"#\[cfg\(test\)\]|\bFOR\s+TESTING\b", re.I)
 # ---- modules and their tests ----------------------------------------------------------------------------------------
 
 def folder_of(f: str) -> str:
-    return str(P(f).parent)
+    return P(f).parent.as_posix()
 
 
 def inline_tested(files: list) -> set:
@@ -86,7 +86,7 @@ def _children(c: Coverage) -> dict:
     for m in c.modules:
         parts = P(m).parts
         for depth in range(1, len(parts)):
-            kids[str(P(*parts[:depth]))].add(str(P(*parts[:depth + 1])))
+            kids[P(*parts[:depth]).as_posix()].add(P(*parts[:depth + 1]).as_posix())
     return kids
 
 

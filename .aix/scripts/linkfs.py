@@ -20,21 +20,29 @@ def leaf_skills(skills_dir: Path):
         yield skill_md.parent, flat_name(rel.parts)
 
 
-def link_or_copy(src: Path, dst: Path, copy: bool):
-    if not copy and dst.is_symlink() and dst.resolve() == src.resolve():
-        return "linked"  # already right: touch nothing (the kit checkout may belong to another user)
-    if dst.is_symlink() or dst.exists():
-        if dst.is_symlink() or dst.is_file():
-            dst.unlink()
-        else:
-            shutil.rmtree(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if copy:
-        shutil.copytree(src, dst)
-        return "copied"
+def _linked(src: Path, dst: Path) -> bool:
+    """Make the link and say whether it leads to the folder: Windows without the privilege and some file systems refuse, and some systems report a link made and make none."""
     try:
         os.symlink(os.path.relpath(src, dst.parent), dst, target_is_directory=True)
-        return "linked"
     except (OSError, NotImplementedError):
-        shutil.copytree(src, dst)
-        return "copied (symlink unavailable)"
+        return False
+    if dst.exists():
+        return True
+    if dst.is_symlink():
+        dst.unlink()
+    return False
+
+
+def link_or_copy(src: Path, dst: Path, copy: bool):
+    """Put src at dst as a link, or as a copy when asked or when no link can be made; returns what was done."""
+    if not copy and dst.is_symlink() and dst.resolve() == src.resolve():
+        return "linked"  # already right: touch nothing (the kit checkout may belong to another user)
+    if dst.is_symlink() or dst.is_file():
+        dst.unlink()
+    elif dst.exists():
+        shutil.rmtree(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if not copy and _linked(src, dst):
+        return "linked"
+    shutil.copytree(src, dst)
+    return "copied" if copy else "copied (symlink unavailable)"

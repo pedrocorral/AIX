@@ -6,7 +6,7 @@ config file that grew twenty-fold in one commit; a folder-open task in the proje
 has its safe twin: a legitimate large config, a binary font, a plain install hook, an npm ci with --ignore-scripts."""
 import subprocess, unittest
 
-from helpers import env, install, project_cmd, temp_home
+from helpers import env, needs_git, install, project_cmd, temp_home
 
 LOADER = "x" * 40   # stands for the obfuscated code; no real payload in this repository
 FILES = {
@@ -63,6 +63,7 @@ class Implants(unittest.TestCase):
         self.assertNotRegex(out, r"lib/package\.json:\d+  install hook", "a hook that runs a project script is not a finding\n" + out)
         self.assertIn("1 npm install step(s) in workflows or Dockerfiles run lifecycle scripts", out, out)
 
+    @needs_git
     def test_history_and_doctor(self):
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
         subprocess.run([*git, "init", "-q"], cwd=self.project, env=env(self.home))

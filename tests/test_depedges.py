@@ -31,7 +31,7 @@ class _Graph(unittest.TestCase):
 
     def edges(self, ownership=True) -> set:
         out = subprocess.run([sys.executable, "-c", EDGES.format(roots=self.ROOTS, own=ownership)], cwd=self.project,
-                             env=env(self.home), capture_output=True, text=True, check=True).stdout
+                             env=env(self.home), capture_output=True, text=True, encoding="utf-8", check=True).stdout
         return {tuple(e) for e in json.loads(out)}
 
 

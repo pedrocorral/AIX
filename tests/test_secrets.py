@@ -4,7 +4,7 @@ with --commits as a bound, and the [docs] tag."""
 import hashlib, re, subprocess, sys, unittest
 from pathlib import Path
 
-from helpers import KIT, install, project_cmd, temp_home
+from helpers import KIT, needs_git, install, project_cmd, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
 import pushscan, secretscan  # noqa: E402
@@ -128,6 +128,7 @@ class TreeAndHistory(unittest.TestCase):
         self.assertIn("hard-coded password / secret literal", out)
         self.assertIn("secret pattern: pkcs12-file", out)
 
+    @needs_git
     def test_history_walks_every_commit_unless_bounded(self):
         _git(self.p, "init", "-q"); _git(self.p, "add", "."); _git(self.p, "commit", "-qm", "kit")
         (self.p / "src" / "old.py").write_text(f'token = "{STRIPE}"\n', encoding="utf-8")
@@ -159,6 +160,7 @@ class PushProtection(unittest.TestCase):
         findings = pushscan.scan(KIT)
         self.assertEqual([(f[3], f[4], f[2]) for f in findings], [])
 
+    @needs_git
     def test_a_planted_provider_key_fails_whatever_the_folder_or_marker(self):
         home = temp_home(self); p = home / "proj"; (p / "tests").mkdir(parents=True)
         subprocess.run(["git", "-c", "safe.directory=*", "init", "-q"], cwd=p, check=True)

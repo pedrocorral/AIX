@@ -74,7 +74,7 @@ def extract_subdir(tar, top: str, sub: str, dest: Path):
 def fix_name(skill_md: Path, name: str):
     """Runtimes and `aix docs validate` require front-matter name == folder name."""
     t = skill_md.read_text(encoding="utf-8")
-    t2 = re.sub(r"^name:.*$", f"name: {name}", t, count=1, flags=re.M)
+    t2 = re.sub(r"^name:.*$", lambda _: f"name: {name}", t, count=1, flags=re.M)
     if t2 != t:
         skill_md.write_text(t2, encoding="utf-8")
 
@@ -83,7 +83,7 @@ def fix_class(skill_md: Path, cls: str, iid: str):
     """Make a downloaded skill an implementation of a kit class: name = class flat name, class:, id: in the front matter."""
     t = skill_md.read_text(encoding="utf-8")
     t = re.sub(r"^(class|id):.*\n", "", t, flags=re.M)
-    t = re.sub(r"^name:.*$", f"name: {cls.replace('/', '-')}\nclass: {cls}\nid: \"{iid}\"", t, count=1, flags=re.M)
+    t = re.sub(r"^name:.*$", lambda _: f"name: {cls.replace('/', '-')}\nclass: {cls}\nid: \"{iid}\"", t, count=1, flags=re.M)
     skill_md.write_text(t, encoding="utf-8")
 
 

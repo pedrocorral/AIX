@@ -94,7 +94,7 @@ def offenders(fxs, metric, th, top=10):
     for fx in fxs:
         lim = limit(fx, th, metric)
         f = fx["file"]
-        d = "/".join(Path(f).parts[:2]) if len(Path(f).parts) > 2 else str(Path(f).parent)
+        d = "/".join(Path(f).parts[:2]) if len(Path(f).parts) > 2 else Path(f).parent.as_posix()
         for bucket in (by_file[f], by_folder[d]):
             bucket[0] += 1
             if fx[metric] > lim:

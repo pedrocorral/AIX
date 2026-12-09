@@ -1,9 +1,10 @@
 """16. Policies: anarchy and its synonyms, list/show/use/off, aix check verdicts, task done refused and --force,
 a task's own policy, a layer's defaults.yaml, a custom policy with its own check, the ## Cycle section in AGENTS.md."""
-import re, unittest
+import re, shutil, unittest
 from helpers import KIT, assert_healthy, config, fixture, install, make_fork, project_cmd, temp_home, upgrade
 
 ACME = KIT / "examples" / "acme"
+PY = "python3" if shutil.which("python3") else "python"   # Windows installs it as python
 
 
 def agents_md(project):
@@ -103,13 +104,13 @@ class Policies(unittest.TestCase):
     def test_custom_policy_with_its_own_check(self):
         pol = self.project / ".aix" / "custom" / "policies"
         pol.mkdir(parents=True)
-        (pol / "ours.yaml").write_text("description: Our cycle\norder: [lint, docs, review]\nrequired: [lint, docs]\nadvised: [review]\nchecks:\n  lint: python3 -c \"import sys; sys.exit(0)\"\n", encoding="utf-8")
+        (pol / "ours.yaml").write_text("description: Our cycle\norder: [lint, docs, review]\nrequired: [lint, docs]\nadvised: [review]\nchecks:\n  lint: " + PY + " -c \"import sys; sys.exit(0)\"\n", encoding="utf-8")
         project_cmd(self.project, self.home, "policy", "use", "ours")
         r = project_cmd(self.project, self.home, "check")
-        self.assertRegex(r.stdout, r"lint\s+required\s+pass\s+python3")
+        self.assertRegex(r.stdout, r"lint\s+required\s+pass\s+" + PY)
         self.assertRegex(r.stdout, r"review\s+advised\s+skill review-code-review")
         self.assertIn("(config, project layer)", r.stdout)
-        (pol / "ours.yaml").write_text("description: Our cycle\norder: [lint]\nrequired: [lint]\nchecks:\n  lint: python3 -c \"import sys; sys.exit(3)\"\n", encoding="utf-8")
+        (pol / "ours.yaml").write_text("description: Our cycle\norder: [lint]\nrequired: [lint]\nchecks:\n  lint: " + PY + " -c \"import sys; sys.exit(3)\"\n", encoding="utf-8")
         r = project_cmd(self.project, self.home, "check", check=False)
         self.assertNotEqual(r.returncode, 0)
         self.assertRegex(r.stdout, r"lint\s+required\s+FAIL")

@@ -68,7 +68,7 @@ def _unit_of(f: str, base: str, top: str, depth: int, paths: dict) -> str:
     rel = P(f).relative_to(base).parts if base != "." else P(f).parts
     name, folder = top, base
     for part in rel[:-1][:depth]:
-        folder = str(P(folder) / part) if folder != "." else part
+        folder = (P(folder) / part).as_posix() if folder != "." else part
         name = f"{name}.{name_of(part)}"
         paths.setdefault(name, [f"{folder}/**"])
     return name
@@ -82,7 +82,7 @@ def _outside_reach(owner: dict, edges: set) -> dict:
         A, B = owner.get(a), owner.get(b)
         for n in _chain(B or ""):
             if A and not (A == n or A.startswith(n + ".")):
-                out[n][str(P(b).parent)] += 1
+                out[n][P(b).parent.as_posix()] += 1
     return out
 
 

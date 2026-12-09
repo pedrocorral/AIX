@@ -83,7 +83,7 @@ class CsharpEdges(unittest.TestCase):
 
     def edges(self, name: str) -> list:
         found = csharpedges.module_edges(self.root / name, self.idx)
-        return sorted({str(csharpedges.node_of(f, self.idx).relative_to(self.root)) for f in found})
+        return sorted({csharpedges.node_of(f, self.idx).relative_to(self.root).as_posix() for f in found})
 
     def test_a_named_type_is_an_edge_when_its_namespace_is_visible(self):
         program = self.edges("App/Program.cs")
@@ -142,7 +142,7 @@ class CsharpThroughTheTools(unittest.TestCase):
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import csharpcalls\n"
                 "for a, b in sorted(csharpcalls.function_graph(['src', 'tests'])[1]): print(a.split(':')[1], '->', b.split(':')[1])")
         return subprocess.run([sys.executable, "-c", code, str(self.project / ".aix" / "scripts")], cwd=self.project, env=env(self.home),
-                              capture_output=True, text=True, check=True).stdout.splitlines()
+                              capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
 
     def test_calls_resolve_by_the_declared_type_of_the_receiver(self):
         self.assertEqual(self.edges(), ["OldExport.Csv -> Order.Lines",

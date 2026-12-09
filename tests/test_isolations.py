@@ -11,7 +11,7 @@ end to end in a project, and the tests a change reaches."""
 import subprocess, sys, tempfile, textwrap, unittest
 from pathlib import Path
 
-from helpers import KIT, install, project_cmd, temp_home
+from helpers import KIT, needs_git, needs_terminal, install, project_cmd, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
 import isodata, isodecl, isogov, isopropose, isorules, isosurface  # noqa: E402
@@ -280,6 +280,7 @@ class Command(unittest.TestCase):
         decl_file.write_text(decl_file.read_text(encoding="utf-8").replace('[src/persistence/**]\n    frontiers: {".": accepted}', '[src/persistence/**]\n    frontiers: {".": accepted, postgres: accepted}'), encoding="utf-8")
         self.assertIn("`src.persistence` opens `postgres` and nothing outside reaches that deep", self.iso().stdout, "only the test reaches postgres")
 
+    @needs_terminal
     def test_the_loop(self):
         self.iso("--propose", "--depth", "2", "--write", check=True)
         self.assertIn("`isolations.yaml`", (self.project / "docs/requirements/INDEX.md").read_text(encoding="utf-8"))
@@ -313,6 +314,7 @@ class Command(unittest.TestCase):
         decl_file.write_text(decl_file.read_text(encoding="utf-8") + "# a comment changes nothing\n", encoding="utf-8")
         decl_file.write_text(decl_file.read_text(encoding="utf-8").replace("tests: exempt", "tests: exempt\nowners: {rules: \"@arch\"}"), encoding="utf-8")
 
+    @needs_terminal
     def test_unchecked_is_rejected_and_new_suggestions_merge(self):
         self.iso("--propose", "--depth", "2", "--write", check=True)
         self.review_in_a_terminal(b" \r")   # uncheck the first line (src .), accept the rest
@@ -345,6 +347,7 @@ class Command(unittest.TestCase):
 
 
 class Affected(unittest.TestCase):
+    @needs_git
     def test_the_tests_a_change_reaches(self):
         home = temp_home(self); project = home / "app"
         files = {"src/a.py": "X = 1\n", "src/b.py": "from src.a import X\n", "src/c.py": "Y = 2\n", "tests/test_b.py": "from src.b import *\n"}

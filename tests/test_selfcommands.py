@@ -5,7 +5,7 @@ from helpers import KIT, LAUNCHER_NAME, env, install, project_cmd, run, temp_hom
 
 
 def git(cwd, *args, home):
-    return subprocess.run(["git", "-C", str(cwd), *args], env=env(home), capture_output=True, text=True, check=True)
+    return subprocess.run(["git", "-C", str(cwd), *args], env=env(home), capture_output=True, text=True, encoding="utf-8", check=True)
 
 
 class SelfUpdateUnits(unittest.TestCase):
@@ -17,6 +17,7 @@ class SelfUpdateUnits(unittest.TestCase):
         self.si = selfinstall
         self.home = temp_home(self)
 
+    @unittest.skipUnless((KIT / ".git").exists(), "the kit under test is a copy, not a clone")
     def test_is_git_clone(self):
         self.assertTrue(self.si.is_git_clone(KIT))
         copy = self.home / "copy"; copy.mkdir()
@@ -99,14 +100,14 @@ class InstallSh(unittest.TestCase):
         e = env(home)
         e.update({"AIX_REPO": str(KIT), "AIX_HOME": str(home / "kit"), "SHELL": "/bin/bash"})
         (home / ".bashrc").write_text("# rc\n", encoding="utf-8")
-        r = subprocess.run(["sh", str(KIT / "install.sh")], env=e, capture_output=True, text=True, cwd=str(home))
+        r = subprocess.run(["sh", str(KIT / "install.sh")], env=e, capture_output=True, text=True, encoding="utf-8", cwd=str(home))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("cloning", r.stdout)
         link = home / ".local" / "bin" / "aix"
         self.assertTrue(link.is_symlink())
         self.assertEqual(link.resolve(), (home / "kit" / ".aix" / "bin" / "aix").resolve())
         self.assertIn("export PATH", (home / ".bashrc").read_text(encoding="utf-8"))
-        r = subprocess.run(["sh", str(KIT / "install.sh")], env=e, capture_output=True, text=True, cwd=str(home))
+        r = subprocess.run(["sh", str(KIT / "install.sh")], env=e, capture_output=True, text=True, encoding="utf-8", cwd=str(home))
         self.assertIn("updating", r.stdout, "second run pulls instead of cloning")
         self.assertIn("already points to this clone", r.stdout)
 

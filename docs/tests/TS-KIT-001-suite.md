@@ -12,7 +12,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_kit.py` | the checkout installs, doctor and validate pass, the scripts pass the graph gate, selftests |
 | `test_install.py` | exactly the payload arrives, manifest, links and pointers, idempotence, `--copy`, collisions |
 | `test_upgrade.py` | upgrade from the previous release keeps the project's choices, adds files, flags local edits |
-| `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom` |
+| `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; a Windows path as a source |
 | `test_lessons.py` | the lessons: created empty and linked, never in the kit checkout, index and check (stale, fields, cap), `custom/` merged and `org/` overridden on upgrade, `--override-custom`, `--merge-org` |
 | `test_instructions.py` | enable/disable, rendered files, AGENTS.md blocks, profiles, `aix rules` |
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
@@ -46,4 +46,4 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_extended.py` | the code tools on fifteen real projects from a cache outside the repo (`aix self-test --extended`): no crash, time limits, recorded numbers, documented vulnerabilities found |
 
 Not covered: planted findings for `code security|vulnerabilities|dead|clones`; `aix task`; the docs gates; always-on
-wiring; the person layer; macOS and Windows (never run); the agents actually reading the files.
+wiring; the person layer; macOS (never run); Windows (run under Wine only, 2.23.24: all but four tests that Wine itself aborts, and those that need `git`); the agents actually reading the files.

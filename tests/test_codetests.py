@@ -6,7 +6,7 @@ function or by name from an anonymous callback) is tested, one reached only thro
 complex, widely reached, untested function comes first. `--affected` is `aix code affected`."""
 import subprocess, sys, unittest
 
-from helpers import KIT, install, project_cmd, temp_home
+from helpers import KIT, needs_git, install, project_cmd, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
 import codetests  # noqa: E402
@@ -110,9 +110,10 @@ class Command(unittest.TestCase):
     def test_a_call_from_an_anonymous_callback_credits_the_function(self):
         r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, '.aix/scripts'); import codetests; "
                             "print(sorted(codetests.named_in_tests(['src', 'tests'], ['src/shared/money.py:cents', 'src/legacy/old.py:unused'])))"],
-                           cwd=self.project, capture_output=True, text=True, env=__import__("helpers").env(self.home))
+                           cwd=self.project, capture_output=True, text=True, encoding="utf-8", env=__import__("helpers").env(self.home))
         self.assertEqual(r.stdout.strip(), "['src/shared/money.py:cents']", r.stderr)
 
+    @needs_git
     def test_a_project_inside_a_larger_repository(self):
         """git prints paths from the repository root; the project's are relative to the project (--relative)."""
         repo = self.home / "repo"
@@ -124,6 +125,7 @@ class Command(unittest.TestCase):
         (self.project / "src/orders/api.py").write_text(self.FILES["src/orders/api.py"] + "# changed\n", encoding="utf-8")
         self.assertEqual(self.run_tool("--affected", "--plain").stdout.split(), ["tests/test_orders.py"])
 
+    @needs_git
     def test_affected_is_the_same_command(self):
         git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=self.project, capture_output=True, check=True)
         git("init", "-q"); git("add", "-A"); git("commit", "-qm", "base")

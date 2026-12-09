@@ -105,7 +105,7 @@ def set_disabled(names):
     line = "disabled_skills: [" + ", ".join(sorted(names)) + "]   # managed by `aix skills enable|disable`"
     text = MANIFEST.read_text(encoding="utf-8")
     if re.search(r"^disabled_skills:", text, re.M):
-        text = re.sub(r"^disabled_skills:.*$", line, text, count=1, flags=re.M)
+        text = re.sub(r"^disabled_skills:.*$", lambda _: line, text, count=1, flags=re.M)
     else:
         text = text.rstrip("\n") + "\n" + line + "\n"
     MANIFEST.write_text(text, encoding="utf-8")

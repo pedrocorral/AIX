@@ -40,11 +40,11 @@ def fetch(project: dict):
         shutil.rmtree(dest, ignore_errors=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
         r = subprocess.run(["git", "clone", "-q", "--depth", "1", "--branch", project["ref"], project["url"], str(dest)],
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True, encoding="utf-8", timeout=600)
         if r.returncode != 0:
             shutil.rmtree(dest, ignore_errors=True)
             return None
-    head = subprocess.run(["git", "-C", str(dest), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    head = subprocess.run(["git", "-C", str(dest), "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8").stdout.strip()
     if head != project["commit"]:
         raise AssertionError(f"{project['name']}: cache holds {head[:7]}, projects.json pins {project['commit'][:7]}; delete {dest} to re-clone")
     return dest
@@ -55,7 +55,7 @@ def working_copy(clone: Path, home: Path) -> Path:
     copy = home / clone.name
     shutil.copytree(clone, copy, ignore=shutil.ignore_patterns(".git", "node_modules", "dist", "build"), symlinks=True)
     install(home, copy, "--agents", "claude", "--skip-all")
-    subprocess.run([str(copy / ".aix" / "bin" / "aix"), "code", "find", "--yes"], cwd=copy, env=env(home), capture_output=True, text=True)
+    subprocess.run([str(copy / ".aix" / "bin" / "aix"), "code", "find", "--yes"], cwd=copy, env=env(home), capture_output=True, text=True, encoding="utf-8")
     return copy
 
 
@@ -63,7 +63,7 @@ def run_tool(copy: Path, home: Path, args: list) -> dict:
     """{'seconds', 'exit', 'out', 'traceback'} for one tool; a timeout is a traceback-level failure."""
     start = time.time()
     try:
-        r = subprocess.run([str(copy / ".aix" / "bin" / "aix"), *args], cwd=copy, env=env(home), capture_output=True, text=True, timeout=TIME_LIMIT * 3)
+        r = subprocess.run([str(copy / ".aix" / "bin" / "aix"), *args], cwd=copy, env=env(home), capture_output=True, text=True, encoding="utf-8", timeout=TIME_LIMIT * 3)
         out, err, code = r.stdout, r.stderr, r.returncode
     except subprocess.TimeoutExpired:
         out, err, code = "", "TIMEOUT", -1

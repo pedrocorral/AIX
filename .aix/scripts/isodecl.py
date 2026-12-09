@@ -63,7 +63,7 @@ class Iso:
         """The folder of a file relative to the isolation's folder ("." for its top level), else None."""
         if self.base is None or not (rel.startswith(self.base + "/") or self.base == "."):
             return None
-        folder = str(Path(rel).parent)
+        folder = Path(rel).parent.as_posix()
         return "." if folder == self.base else (folder if self.base == "." else folder[len(self.base) + 1:])
 
     def reachable(self, rel: str) -> bool:

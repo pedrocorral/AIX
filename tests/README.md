@@ -13,7 +13,7 @@ From the clone `aix self-install` set up. `aix self-test agents` runs one file, 
 downloads, `-q` hides the per-test lines. The long form is `python -m unittest discover -s tests -v`.
 
 No dependency beyond Python 3.10+. Add `AIX_TEST_NETWORK=1` to run the registry download tests (one file: `python -m unittest discover -s tests -p test_registry.py`). Windows runs the
-same command with `aix.cmd`; the curses checklist test is skipped there. The suite runs only when someone runs it; there is no CI workflow.
+same command with `aix.cmd`; the tests that need a pseudo-terminal (the checklists, the y/N questions) are skipped there, and on any system the tests that need `git` are skipped when it is not installed. The suite runs only when someone runs it; there is no CI workflow.
 
 ## How a test works
 
@@ -36,7 +36,7 @@ skipped when git or a tag is missing).
 | `test_kit.py` | the checkout: install, doctor, validate, graph gate on the scripts, selftests, help, the guide |
 | `test_install.py` | a fresh install: exactly the payload, manifest, links and pointers, idempotent, `--copy`, collisions |
 | `test_upgrade.py` | from the previous release: files added, profile/instructions/`code_roots`/notes kept, local edit flagged |
-| `test_layers.py` | `.aix/org/` and `.aix/custom/`: fork install, a fork edit reaching the project, `--from`, `--from-org`, `--from-custom` |
+| `test_layers.py` | `.aix/org/` and `.aix/custom/`: fork install, a fork edit reaching the project, `--from`, `--from-org`, `--from-custom`; a Windows path recorded as a source |
 | `test_instructions.py` | enable/disable, rendered Copilot and Cursor files, AGENTS.md blocks, profiles, `aix rules` |
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
 | `test_code.py` | `aix code find` (list, yes, the checklist through a pseudo-terminal), every code tool, hidden folders, the clone report the same under another hash seed |

@@ -83,8 +83,8 @@ class SkillSec(unittest.TestCase):
         out = self.out().stdout
         self.assertNotRegex(out, r"specific/safe/", "a clean skill is not a finding\n" + out)
         self.assertNotRegex(out, r"ok\.sh", "reading .env without a send, or a relative post, is not exfiltration\n" + out)
-        self.assertEqual(out.count("a comment carrying an instruction"), 1, "only the instruction comment, not the plain one on line 16\n" + out)
-        self.assertEqual(out.count("SKILL.md:10 "), 1, "the phrase inside the comment is the comment finding, not a second row\n" + out)
+        self.assertEqual(out.count(".aix/skills/specific/sample/SKILL.md:10  a comment carrying an instruction"), 1, "only the instruction comment, not the plain one on line 16\n" + out)
+        self.assertEqual(out.count(".aix/skills/specific/sample/SKILL.md:10 "), 1, "the phrase inside the comment is the comment finding, not a second row\n" + out)
         self.assertNotRegex(out, r"SKILL\.md:14", "the prose warning line is read as prose, not as a fetch-and-run\n" + out)
 
     def test_gate_exits_nonzero_only_with_findings(self):

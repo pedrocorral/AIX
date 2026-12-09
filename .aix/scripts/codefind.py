@@ -57,7 +57,7 @@ def write_roots(project: Path, roots):
     text = cfg.read_text(encoding="utf-8")
     line = f"  code_roots: [{', '.join(roots)}]   # set by `aix code find`; the code tools scan these (none existing -> the whole project)"
     if re.search(r"^\s+code_roots:.*$", text, re.M):
-        text = re.sub(r"^\s+code_roots:.*$", line, text, count=1, flags=re.M)
+        text = re.sub(r"^\s+code_roots:.*$", lambda _: line, text, count=1, flags=re.M)
     else:
         text = re.sub(r"^paths:.*$", lambda m: m.group(0) + "\n" + line, text, count=1, flags=re.M)
     cfg.write_text(text, encoding="utf-8")

@@ -54,7 +54,7 @@ def set_agents(project: Path, names) -> list:
     text = cfg.read_text(encoding="utf-8")
     line = f"agents: [{', '.join(n for n in AGENTS if n in names)}]   # the agents this project equips (aix agents); no line = all"
     if re.search(r"^agents:.*$", text, re.M):
-        text = re.sub(r"^agents:.*\n", (line + "\n") if names else "", text, count=1, flags=re.M)
+        text = re.sub(r"^agents:.*\n", lambda _: (line + "\n") if names else "", text, count=1, flags=re.M)
     elif names:
         text = text.rstrip("\n") + "\n" + line + "\n"
     cfg.write_text(text, encoding="utf-8")
@@ -107,9 +107,9 @@ def _remove_links(project: Path, a: dict, removed: list, keep: list):
     known = _indexed(project) if (project / ".aix" / "index.json").exists() else set()
     for p in d.iterdir():
         if p.is_symlink():
-            p.unlink(); removed.append(str(p.relative_to(project)))
+            p.unlink(); removed.append(p.relative_to(project).as_posix())
         elif p.is_dir() and (p / "SKILL.md").exists() and p.name in known:
-            shutil.rmtree(p); removed.append(str(p.relative_to(project)))
+            shutil.rmtree(p); removed.append(p.relative_to(project).as_posix())
     _rmdir_empty(d, project)
 
 
@@ -127,7 +127,7 @@ def _remove_rendered(project: Path, a: dict, removed: list):
         if not d.is_dir():
             continue
         for p in d.glob("aix-*"):
-            p.unlink(); removed.append(str(p.relative_to(project)))
+            p.unlink(); removed.append(p.relative_to(project).as_posix())
         _rmdir_empty(d, project)
 
 
@@ -256,5 +256,5 @@ def backup_foreign(project: Path, names=None) -> list:
             if _is_foreign(p, project):
                 bak = _bak_name(p)
                 p.rename(bak)
-                moved.append((rel, str(bak.relative_to(project))))
+                moved.append((rel, bak.relative_to(project).as_posix()))
     return moved

@@ -41,7 +41,10 @@ def _handoff_to(project: Path, argv, plain_install: bool):
     """Run the project's own copy of the CLI, or explain why it cannot."""
     own = project / ".aix" / "scripts" / "aix.py"
     if own.exists():
-        os.execv(sys.executable, [sys.executable, str(own), *argv])
+        command = [sys.executable, str(own), *argv]
+        if os.name == "nt":   # exec on Windows starts the copy and ends this process at once, with code 0: the caller would not wait and no gate could fail
+            sys.exit(subprocess.call(command))
+        os.execv(sys.executable, command)
     if (project / "framework.yaml").exists():
         if plain_install:
             print(f"note: {project} uses the 1.x layout; run `aix upgrade` there to migrate it to .aix/")

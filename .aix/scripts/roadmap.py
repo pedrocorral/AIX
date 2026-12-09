@@ -85,7 +85,7 @@ def slug(s):
 
 
 def set_field(text, key, value):
-    return re.sub(rf"^{key}:.*$", f"{key}: {value}", text, count=1, flags=re.M)
+    return re.sub(rf"^{key}:.*$", lambda _: f"{key}: {value}", text, count=1, flags=re.M)
 
 
 def find(tid):

@@ -56,10 +56,10 @@ class BareLayerSources(unittest.TestCase):
         r = install(self.home, project, "--from", ACME)
         self.assertIn("org layer from", r.stdout)
         self.assertTrue((project / ".aix" / "org" / "profiles" / "web-app.yaml").exists())
-        self.assertRegex(config(project), r"(?m)^source: /.*acme", "the source must be recorded as an absolute path")
+        self.assertRegex(config(project), r"(?m)^source: (/|[A-Za-z]:[\\/]).*acme", "the source must be recorded as an absolute path")
         r = upgrade(project, self.home, "--from-custom", FIXTURES / "custom-layer")
         self.assertIn("layer custom: from", r.stdout)
-        self.assertRegex(config(project), r"(?m)^source_custom: /.*custom-layer")
+        self.assertRegex(config(project), r"(?m)^source_custom: (/|[A-Za-z]:[\\/]).*custom-layer")
         r = upgrade(project, self.home)  # no flags: follows the recorded sources
         self.assertIn("layer org: from", r.stdout)
         self.assertIn("layer custom: from", r.stdout)
@@ -71,10 +71,20 @@ class BareLayerSources(unittest.TestCase):
         project = self.home / "app"
         r = install(self.home, project, "--from-org", ACME)
         self.assertIn("layer org: from", r.stdout)
-        self.assertRegex(config(project), r"(?m)^source_org: /.*acme")
+        self.assertRegex(config(project), r"(?m)^source_org: (/|[A-Za-z]:[\\/]).*acme")
         self.assertNotRegex(config(project), r"(?m)^source: ")
         self.assertTrue((project / ".aix" / "org" / "instructions").is_dir())
         assert_healthy(self, project, self.home)
+
+    def test_a_windows_path_replaces_a_recorded_source(self):
+        """`\\p` and `\\1` in `C:\\plain\\1` are text: the line is replaced as written, on every system."""
+        import sys
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import layers
+        project = self.home / "app"
+        install(self.home, project, "--from", ACME)
+        layers.set_key(project, "source", r"C:\plain\1\acme", "a layer")
+        self.assertIn("source: C:\\plain\\1\\acme   # a layer\n", config(project))
 
     def test_plain_install_has_no_layers(self):
         project = self.home / "app"

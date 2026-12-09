@@ -61,7 +61,7 @@ def set_key(project: Path, key: str, value, comment: str = ""):
     text = cfg.read_text(encoding="utf-8")
     line = "" if value is None else f"{key}: {value}" + (f"   # {comment}" if comment else "")
     if re.search(rf"^{key}:.*$", text, re.M):
-        text = re.sub(rf"^{key}:.*\n?", (line + "\n") if line else "", text, count=1, flags=re.M)
+        text = re.sub(rf"^{key}:.*\n?", lambda _: (line + "\n") if line else "", text, count=1, flags=re.M)
     elif line:
         text = text.rstrip("\n") + "\n" + line + "\n"
     cfg.write_text(text, encoding="utf-8")

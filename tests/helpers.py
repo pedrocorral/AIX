@@ -2,10 +2,12 @@
 ~/.cache/aix and the person layer are never touched), CI=1 and AIX_NO_USER=1 (no prompts, no TUI, no person layer),
 and the real launcher run as a subprocess. Nothing here writes outside that folder except the tests of the checkout
 itself (test_kit.py), which run `aix install` on the checkout the way a developer does."""
-import filecmp, os, re, shutil, subprocess, tempfile
+import filecmp, os, re, shutil, subprocess, tempfile, unittest
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
+needs_git = unittest.skipIf(not shutil.which("git"), "git not available")
+needs_terminal = unittest.skipIf(os.name == "nt", "pseudo-terminal: Linux/macOS only")
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCHER_NAME = "aix.cmd" if os.name == "nt" else "aix"
 LAUNCHER = KIT / ".aix" / "bin" / LAUNCHER_NAME
@@ -43,7 +45,7 @@ def run(args, cwd: Path, home: Path, check: bool = True, **opts):
     e = env(home)
     e.update(opts.get("extra_env") or {})
     launcher = opts.get("launcher") or LAUNCHER
-    r = subprocess.run([str(launcher), *map(str, args)], cwd=str(cwd), env=e, capture_output=True, text=True, input=opts.get("stdin"))
+    r = subprocess.run([str(launcher), *map(str, args)], cwd=str(cwd), env=e, capture_output=True, text=True, encoding="utf-8", input=opts.get("stdin"))
     if check and r.returncode != 0:
         raise AssertionError(f"aix {' '.join(map(str, args))} failed ({r.returncode}) in {cwd}\n--- stdout\n{r.stdout}\n--- stderr\n{r.stderr}")
     return r
@@ -142,7 +144,7 @@ def previous_kit(test, home: Path) -> Path:
     """The previous tagged release checked out as a git worktree under home (skips the test when git or a tag is missing)."""
     if not shutil.which("git"):
         test.skipTest("git not available")
-    r = subprocess.run(["git", "tag", "--sort=-v:refname"], cwd=str(KIT), env=env(home), capture_output=True, text=True)
+    r = subprocess.run(["git", "tag", "--sort=-v:refname"], cwd=str(KIT), env=env(home), capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         test.skipTest("not a git checkout")
     current = vtuple(version_of(KIT))

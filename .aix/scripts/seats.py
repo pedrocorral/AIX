@@ -100,13 +100,32 @@ def pid_alive(pid: int) -> bool:
     if pid <= 0:
         return False
     if os.name == "nt":
-        return True  # cannot tell cheaply; the lease decides
+        return _alive_on_windows(pid)
     try:
         os.kill(pid, 0)
         return True
     except ProcessLookupError:
         return False
     except PermissionError:
+        return True
+
+
+def _alive_on_windows(pid: int) -> bool:
+    """Windows has no signal 0: ask the system for the process and its exit code. When in doubt the answer is alive, and the lease decides."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = wintypes.HANDLE
+        kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        handle = kernel.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() != 87          # 87: no process has this number; anything else (access denied): it exists
+        code = wintypes.DWORD()
+        known = kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return not known or code.value == 259             # 259: still running
+    except (OSError, AttributeError, ImportError):
         return True
 
 
