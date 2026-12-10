@@ -141,6 +141,7 @@ class CopiedSkillFolders(unittest.TestCase):
         self.assertEqual(dst.stat().st_ino, folder, "the folder itself is never deleted")
         self.assertEqual((dst / "sub" / "b.md").stat().st_mtime_ns, kept, "an unchanged file is not written again")
 
+    @needs_symlinks
     def test_a_link_that_leads_nowhere_never_touches_the_folder(self):
         """A system that makes links that do not resolve (seen on Windows): every try is made under a side name and
         removed there; the skill folder is a plain copy, made once, with nothing of the tries left next to it."""
@@ -154,6 +155,19 @@ class CopiedSkillFolders(unittest.TestCase):
             self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=False), "copied (symlink unavailable)")
         self.assertEqual(tries, ["one.aix-link0", "one.aix-link1"], "relative, then absolute; never at the folder itself")
         self.assertTrue(dst.is_dir() and not dst.is_symlink())
+        self.assertEqual(sorted(p.name for p in dst.parent.iterdir()), ["one"])
+        self.assertEqual((dst / "SKILL.md").read_text(encoding="utf-8"), "one")
+
+    def test_a_refused_link_goes_straight_to_a_copy(self):
+        """A user not allowed to make links (Windows without developer mode): one try, refused, then a plain copy."""
+        from unittest import mock
+        tries = []
+        def refused(target, at, target_is_directory=False):
+            tries.append(Path(at).name); raise OSError(1314, "A required privilege is not held by the client")
+        dst = self.root / "agent" / "skills" / "one"
+        with mock.patch.object(self.linkfs.os, "symlink", refused):
+            self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=False), "copied (symlink unavailable)")
+        self.assertEqual(tries, ["one.aix-link0"])
         self.assertEqual(sorted(p.name for p in dst.parent.iterdir()), ["one"])
         self.assertEqual((dst / "SKILL.md").read_text(encoding="utf-8"), "one")
 

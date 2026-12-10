@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.23.32 — 2026-12-10
+
+- Windows self-test of 2.23.31: 457 tests, 1 failed (30 fewer than 2.23.30). The link and Python fixes held. The one failure was in a test, not in `aix`. The test of a link that leads nowhere made a real link, and that Windows user may not make links (40 tests skipped for the same reason). The first try was refused and `aix` copied the folder at once, which is right; the test expected two tries.
+- Tests: that test now runs only where links are allowed. A new test covers a refused link: one try, then a plain copy, nothing left next to the folder.
+
 ## 2.23.31 — 2026-12-10
 
 - Windows, from a real self-test run of 2.23.30 (455 tests, 31 failed; 30 of those were one cause). A link to a skill folder was tried at the folder's own path. When the system made a link that did not resolve, `aix` removed it at that path. Windows deletes a removed link only once no program holds it (an antivirus, the indexer), so the path stayed half-gone: still seen as a folder, but refusing writes. The copy then failed with "Access is denied" or "The system cannot find the path specified" on a random skill, during `aix install` and the relinking after `aix upgrade`.
