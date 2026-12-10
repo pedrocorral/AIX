@@ -10,7 +10,7 @@ in the reflog) and the note on `npm install` steps that run lifecycle scripts. T
 import re, subprocess
 from pathlib import Path
 
-from codefiles import ROOT, rel
+from codefiles import GENERATED_DIRS, ROOT, rel
 
 ROW, CWE_IMPLANT, CWE_HOOK = "VUL-DEP-001", "CWE-506", "CWE-829"
 CONFIG = re.compile(r"^(?:next|postcss|tailwind|eslint|vite|vitest|vue|astro|nuxt|svelte|webpack|babel|jest|rollup|prettier)\.config\.(?:[cm]?js|[cm]?ts)$")
@@ -33,7 +33,7 @@ ADVICE = {"padding": "open the file with whitespace rendering on, delete everyth
 
 
 SNIPPET = 110
-SKIP_DIRS = {"node_modules", ".git", "dist", "build", "target", ".venv", "venv"}
+SKIP_DIRS = GENERATED_DIRS   # vendor/ and third_party/ are read: an implant hides anywhere a person commits
 
 
 def _finding(cwe: str, title: str, where: tuple, snippet: str, advice: str) -> tuple:
@@ -141,7 +141,7 @@ def findings(f: Path) -> list:
 
 def install_note() -> str:
     """How many workflow and Dockerfile steps of the project run `npm install` with lifecycle scripts on."""
-    files = [f for f in ROOT.rglob("*") if f.is_file() and "node_modules" not in f.parts and ".git" not in f.parts
+    files = [f for f in ROOT.rglob("*") if f.is_file() and not SKIP_DIRS & set(f.parts)
              and (f.name.startswith("Dockerfile") or (".github" in f.parts and f.suffix in (".yml", ".yaml")))]
     n = sum(len(NPM_INSTALL.findall(f.read_text(encoding="utf-8", errors="replace"))) for f in files)
     return f"  {n} npm install step(s) in workflows or Dockerfiles run lifecycle scripts: add `--ignore-scripts` where the build allows it (section 28)" if n else ""

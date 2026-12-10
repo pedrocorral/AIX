@@ -8,10 +8,10 @@ proof: no types, no filters, no cross-file."""
 import re
 from pathlib import Path
 
-from codefiles import ROOT, source_files
+from codefiles import files_of
 from javatypes import TypeIndex
 from jstaint import Rules, _Walk, body_statements, strip_comments, method_index
-from securityrules import SKIP_FILE, MARKER_LINES
+from securityrules import SKIP_FILE, MARKER_LINES, first_per_line
 
 SOURCES = re.compile(r"\b(?:request|req|httpRequest|servletRequest)\.(?:getParameter(?:Values|Map|Names)?|getHeader(?:s|Names)?|getQueryString|getCookies|getInputStream|getReader|getRequestUR[IL]|getPathInfo|getPart)\("
                      r"|\bgetParameter\(|\bgetHeader\(")
@@ -53,7 +53,6 @@ SANITISED = re.compile(r"\b(?:Integer|Long|Short|Byte|Double|Float)\.(?:parseInt
                        r"|\b(?:URLEncoder|HtmlUtils|StringEscapeUtils|Encode|ESAPI\.encoder\(\)|Jsoup|FilenameUtils)\.\w+\((?:[^()]|\([^()]*\))*\)"
                        r"|\.(?:matches|normalize|getFileName)\((?:[^()]|\([^()]*\))*\)")
 METHOD = re.compile(r"(?:^|\n)[ \t]*(?:@\w+(?:\([^)]*\))?[ \t]*)*(?:(?:public|private|protected|static|final|synchronized|abstract|default)\s+)*(?:@[\w.$]+(?:\([^)]*\))?\s+)*[\w.$<>\[\], ?]+?\s+([\w$]+)\s*\(((?:[^()]|\([^()]*\))*)\)\s*(?:throws\s+[\w.,\s]+)?\s*\{")   # a parameter may carry `@RequestParam("x")`; `public @ResponseBody T m(` is a method
-JAVA_EXT = (".java",)
 
 
 def java_statements(lines: list, first: int = 1) -> list:
@@ -142,18 +141,9 @@ def type_index(files: dict) -> TypeIndex:
 def taint(paths) -> list:
     """Findings for every Java file under `paths`, deduplicated by (row, file, line); calls into other files of the
     same paths are followed two levels deep, through the receiver's declared type when it can be read."""
-    files = {}
-    for p in paths:
-        base = (ROOT / p) if not Path(p).is_absolute() else Path(p)
-        for f in ([base] if base.is_file() else source_files([str(base)])):
-            if f.suffix in JAVA_EXT and _load(f) is not None:
-                files[f] = _load(f)
+    files = {f: loaded for f in files_of(paths, "java") if (loaded := _load(f)) is not None}
     index, types, walked = method_index(files, _methods), type_index(files), {}
     findings = []
     for f in files:
         taint_file(f, findings, index, types, walked)
-    seen, out = set(), []
-    for fx in findings:
-        if (fx[0], fx[3], fx[4]) not in seen:
-            seen.add((fx[0], fx[3], fx[4])); out.append(fx)
-    return out
+    return first_per_line(findings)

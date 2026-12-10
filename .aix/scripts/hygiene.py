@@ -4,6 +4,8 @@ Python, an assignment inside a condition in JavaScript, `==` on a String in Java
 languages by tokens with strings and comments removed first, so a name inside a string never counts as a use."""
 import ast, re
 
+LOOP_VARS = {"i", "j", "k", "n", "x", "y", "z", "_", "e", "f", "p", "m", "t"}   # short names that are fine (every language's style check)
+
 ADVICE = {"leftover": "delete it, or use it: a name nothing reads is a lie to the next reader",
           "swallowed": "handle it, log it, re-raise it, or say in a comment why nothing is the right thing to do",
           "bug": "fix it now: this shape is never intended"}

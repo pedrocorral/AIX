@@ -241,15 +241,20 @@ def all_instructions(project: Path = ROOT):
 
 # ---- profiles -----------------------------------------------------------------------------------------------------
 
-def profiles(project: Path = ROOT):
+def definitions(project: Path, folder: str) -> dict:
+    """{name: {...the file's keys, name, layer, path}} for every `<folder>/*.yaml` of the kit, org and custom layers;
+    a higher layer's file of the same name wins (profiles, policies)."""
     out = {}
     for layer, root in layer_roots(project):
         if layer == "user":
             continue
-        for f in sorted((root / "profiles").glob("*.yaml")) if (root / "profiles").is_dir() else []:
-            data = parse_yaml(f.read_text(encoding="utf-8"))
-            out[f.stem] = {**data, "layer": layer, "path": f}
+        for f in sorted((root / folder).glob("*.yaml")) if (root / folder).is_dir() else []:
+            out[f.stem] = {**parse_yaml(f.read_text(encoding="utf-8")), "name": f.stem, "layer": layer, "path": f}
     return out
+
+
+def profiles(project: Path = ROOT):
+    return definitions(project, "profiles")
 
 
 def active_profile(project: Path = ROOT):

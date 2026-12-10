@@ -10,11 +10,13 @@ from pathlib import Path
 class _Yaml:
     """State of the tiny YAML reader: the map being built, the current key, and a `key: |` block in progress."""
     def __init__(self):
-        self.out, self.key, self.block = {}, None, None
+        self.out, self.key, self.block, self.style = {}, None, None, "|"
 
     def close_block(self):
+        """`|` keeps the lines (and one final newline), `|-` drops that newline, `>` and `>-` fold them into one line."""
         if self.block is not None:
-            self.out[self.key] = "\n".join(self.block).rstrip() + "\n"
+            text = "\n".join(self.block).rstrip()
+            self.out[self.key] = " ".join(l.strip() for l in self.block if l.strip()) if self.style.startswith(">") else text + ("" if self.style == "|-" else "\n")
             self.block = None
 
     def block_line(self, raw: str) -> bool:
@@ -46,8 +48,8 @@ class _Yaml:
         """`key: value` at the top level: a block start, an empty value, an inline list, or a scalar."""
         key, v = raw.split(":", 1)
         self.key, v = key.strip(), _strip_comment(v)
-        if v == "|":
-            self.block = []
+        if v in ("|", "|-", ">", ">-"):
+            self.block, self.style = [], v
         elif v == "":
             self.out[self.key] = None
         elif v.startswith("[") and v.endswith("]"):
@@ -73,7 +75,7 @@ def _strip_comment(v: str) -> str:
     if v and v[0] in "\"'":
         end = v.find(v[0], 1)
         return v[:end + 1] if end > 0 else v
-    return v.split("#", 1)[0].strip()
+    return re.split(r"\s#", v, maxsplit=1)[0].strip()   # YAML: `#` opens a comment only after a space (`C#` is text)
 
 
 def _scalar(v: str):
@@ -85,12 +87,21 @@ def _scalar(v: str):
     return v
 
 
+def split_front_matter(text: str) -> tuple:
+    """(the front matter between the `---` lines, the body after them); ("", text) when the text has none.
+    The only place that finds a Markdown file's front matter."""
+    end = text.find("\n---", 3) if text.startswith("---") else -1
+    if end < 0:
+        return "", text
+    return text[3:end], text[end + 4:].lstrip("\n")
+
+
+def front_matter_of(text: str) -> dict:
+    return parse_yaml(split_front_matter(text)[0])
+
+
 def front_matter(md: Path) -> dict:
-    text = md.read_text(encoding="utf-8", errors="replace")
-    if not text.startswith("---"):
-        return {}
-    end = text.find("\n---", 3)
-    return parse_yaml(text[3:end]) if end > 0 else {}
+    return front_matter_of(md.read_text(encoding="utf-8", errors="replace"))
 
 
 # ---- nested maps by indentation (parse_tree) ---------------------------------------------------------------------

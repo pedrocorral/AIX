@@ -63,6 +63,7 @@ Words are commands, dashes are modifiers. `aix help <command>` prints the detail
 ## Files a project owns in `.aix/config.yaml`
 `agents`, `paths.code_roots`, `profile`, `instructions`, `disabled_instructions`, `use` (skill pins),
 `disabled_skills`, `source`, `source_org`, `source_custom`, `agents_total`, `agents_lease`, `policy`, `style` limits. `aix upgrade` keeps all of them.
+The kit's own `kit_repo:` (where the kit is cloned from; see the install chapter) is the kit's line, not the project's.
 
 ## Environment variables
 | Variable | Effect |

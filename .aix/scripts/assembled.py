@@ -14,40 +14,40 @@ ASSEMBLED = re.compile(r"\bf\"|\bf'|\.format\(|String\.format\(|\bformat!\(|\$\{
 KIND_OF = (("sql", re.compile(r"^\s*(?:SELECT|INSERT|UPDATE|DELETE|WITH)\b", re.I)), ("html", re.compile(r"<\w")),
            ("template", re.compile(r"\{\{|\{%")), ("url", re.compile(r"^\s*https?://|^\s*//")), ("path", re.compile(r"[/\\]")))
 PATH_BUILDERS = re.compile(r"os\.path\.join\(|path\.join\(|Paths\.get\(|Path::new\(|PathBuf::from\(")
-LANGS = ("py", "js", "java", "rust", "cs")   # the languages the sink table knows
 SINKS = {  # kind -> (row, cwe, title, advice, {lang: sink regex; `name` is the variable})
     "shell": ("VUL-INJ-002", "CWE-78", "command assembled from strings, run with a shell below", "argument list without a shell; validate each argument",
-              {"py": r"(?:os\.system|os\.popen)\([^;]*\b{name}\b|subprocess\.\w+\([^;]*\b{name}\b[^;]*shell\s*=\s*True",
+              {"python": r"(?:os\.system|os\.popen)\([^;]*\b{name}\b|subprocess\.\w+\([^;]*\b{name}\b[^;]*shell\s*=\s*True",
                "js": r"\bexec(?:Sync)?\([^;]*\b{name}\b|\bspawn(?:Sync)?\([^;]*\b{name}\b[^;]*shell\s*:\s*true",
                "java": r"(?:Runtime\.getRuntime\(\)\.exec|new ProcessBuilder)\([^;]*\b{name}\b",
                "rust": r"Command::new\([^)]*\)[^;]*\"-c\"[^;]*\.arg\(\s*&?{name}\b",
-               "cs": r"(?:Process\.Start|new ProcessStartInfo)\([^;]*\b{name}\b|\b(?:FileName|Arguments)\s*=\s*{name}\b"}),
+               "csharp": r"(?:Process\.Start|new ProcessStartInfo)\([^;]*\b{name}\b|\b(?:FileName|Arguments)\s*=\s*{name}\b"}),
     "eval": ("VUL-INJ-002", "CWE-95", "code assembled from strings, evaluated below", "never eval assembled code; a dispatch table",
-             {"py": r"\b(?:eval|exec)\(\s*{name}\b", "js": r"(?:\beval|new Function)\(\s*{name}\b", "java": r"\.eval\(\s*{name}\b", "rust": r"(?!)",
-              "cs": r"CSharpScript\.(?:EvaluateAsync|RunAsync|Create)(?:<[^<>()]*>)?\(\s*{name}\b"}),
+             {"python": r"\b(?:eval|exec)\(\s*{name}\b", "js": r"(?:\beval|new Function)\(\s*{name}\b", "java": r"\.eval\(\s*{name}\b", "rust": r"(?!)",
+              "csharp": r"CSharpScript\.(?:EvaluateAsync|RunAsync|Create)(?:<[^<>()]*>)?\(\s*{name}\b"}),
     "path": ("VUL-INJ-002", "CWE-22", "path assembled from strings, opened below", "resolve against a base directory and reject anything outside it",
-             {"py": r"(?:\bopen|send_file|os\.remove|os\.unlink|shutil\.\w+|Path)\(\s*{name}\b",
+             {"python": r"(?:\bopen|send_file|os\.remove|os\.unlink|shutil\.\w+|Path)\(\s*{name}\b",
               "js": r"(?:\bfs(?:\.promises)?\.\w+|\b(?:readFile|writeFile|readdir|unlink|createReadStream|createWriteStream)(?:Sync)?|\.sendFile)\(\s*{name}\b",
               "java": r"(?:new File|Files\.\w+|Paths\.get|new FileInputStream|new FileOutputStream|new FileReader)\(\s*{name}\b",
               "rust": r"(?:File::open|File::create|fs::\w+|Path::new)\(\s*&?{name}\b",
-              "cs": r"(?:\bFile\.\w+|\bDirectory\.\w+|new FileStream|new StreamReader|new StreamWriter|new FileInfo|PhysicalFile)\(\s*{name}\b"}),
+              "csharp": r"(?:\bFile\.\w+|\bDirectory\.\w+|new FileStream|new StreamReader|new StreamWriter|new FileInfo|PhysicalFile)\(\s*{name}\b"}),
     "html": ("VUL-WEB-001", "CWE-79", "HTML assembled from strings, sent below", "escape on output; never build HTML from values",
-             {"py": r"(?:Markup|mark_safe|HttpResponse|render_template_string)\(\s*{name}\b",
+             {"python": r"(?:Markup|mark_safe|HttpResponse|render_template_string)\(\s*{name}\b",
               "js": r"\.innerHTML\s*=\s*{name}\b|(?:\.send|document\.write|\.insertAdjacentHTML)\([^;]*\b{name}\b",
               "java": r"getWriter\(\)\.(?:print|println|write)\(\s*{name}\b", "rust": r"Html\(\s*{name}\b",
-              "cs": r"(?:Html\.Raw|new HtmlString|new MarkupString|\bContent|Response\.Write(?:Async)?)\(\s*{name}\b"}),
+              "csharp": r"(?:Html\.Raw|new HtmlString|new MarkupString|\bContent|Response\.Write(?:Async)?)\(\s*{name}\b"}),
     "template": ("VUL-INJ-002", "CWE-1336", "template assembled from strings, rendered below", "render a file template with a context",
-                 {"py": r"(?:Template|render_template_string|from_string)\(\s*{name}\b", "js": r"\.compile\(\s*{name}\b", "java": r"(?!)", "rust": r"(?!)", "cs": r"(?!)"}),
+                 {"python": r"(?:Template|render_template_string|from_string)\(\s*{name}\b", "js": r"\.compile\(\s*{name}\b", "java": r"(?!)", "rust": r"(?!)", "csharp": r"(?!)"}),
     "url": ("VUL-INPUT-001", "CWE-918", "URL assembled from strings, requested below", "allow-list hosts; block private ranges and redirects",
-            {"py": r"(?:requests\.\w+|urlopen|httpx\.\w+)\(\s*{name}\b", "js": r"(?:\bfetch|axios(?:\.\w+)?|https?\.(?:get|request))\(\s*{name}\b",
+            {"python": r"(?:requests\.\w+|urlopen|httpx\.\w+)\(\s*{name}\b", "js": r"(?:\bfetch|axios(?:\.\w+)?|https?\.(?:get|request))\(\s*{name}\b",
              "java": r"(?:new URL|URI\.create|\.uri)\(\s*{name}\b", "rust": r"(?:reqwest::get|reqwest::blocking::get|Client::new\(\)\.get)\(\s*&?{name}\b",
-             "cs": r"(?:new Uri|\.Get(?:String|Stream|ByteArray)?Async|\.PostAsync|WebRequest\.Create|new HttpRequestMessage\([^,;]*,)\(?\s*{name}\b"}),
+             "csharp": r"(?:new Uri|\.Get(?:String|Stream|ByteArray)?Async|\.PostAsync|WebRequest\.Create|new HttpRequestMessage\([^,;]*,)\(?\s*{name}\b"}),
     "sql": ("VUL-INJ-001", "CWE-89", "SQL built from strings, executed below", "PreparedStatement / parameters with ? placeholders; never concatenate values into the statement",
-            {lang: r"(?:createQuery|createNativeQuery|executeQuery|executeUpdate|execute|prepareStatement|query|raw|exec)\(\s*{name}\b" for lang in ("py", "js", "java", "rust")}
-            | {"cs": r"(?:ExecuteSqlRaw(?:Async)?|FromSqlRaw|SqlQueryRaw|SqlQuery|ExecuteSqlCommand\w*|new \w*(?:Command|DataAdapter)|\.(?:Query|Execute)\w*(?:<[^<>()]*>)?)\(\s*{name}\b|\bCommandText\s*=\s*{name}\b"}),
+            {lang: r"(?:createQuery|createNativeQuery|executeQuery|executeUpdate|execute|prepareStatement|query|raw|exec)\(\s*{name}\b" for lang in ("python", "js", "java", "rust")}
+            | {"csharp": r"(?:ExecuteSqlRaw(?:Async)?|FromSqlRaw|SqlQueryRaw|SqlQuery|ExecuteSqlCommand\w*|new \w*(?:Command|DataAdapter)|\.(?:Query|Execute)\w*(?:<[^<>()]*>)?)\(\s*{name}\b|\bCommandText\s*=\s*{name}\b"}),
 }
 
 
+LANGS = tuple(dict.fromkeys(lang for *_, by_lang in SINKS.values() for lang in by_lang))   # the languages the sink table knows
 CONSTANT_BASES = re.compile(r"__dirname|__filename|__file__|import\.meta\.url|env!\(|OUT_DIR|CARGO_MANIFEST_DIR|process\.cwd\(\)")
 TOOLING = ("build.rs", "setup.py", "conftest.py")
 

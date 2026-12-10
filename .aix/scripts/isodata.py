@@ -18,7 +18,7 @@ from pathlib import Path
 
 from bracecomments import strip_comments
 from codefiles import EXT
-from isodecl import _as_list
+from isodecl import SINKS, _as_list
 from taint import call_name
 
 SINK_CALLS = {
@@ -39,7 +39,7 @@ def rules(d) -> list:
     out = []
     for name, spec in sorted(d.data.items()):
         fields, stays = _as_list(spec.get("fields")), _as_list(spec.get("stays_in"))
-        sinks = [s for s in (_as_list(spec.get("never_to")) or ["logs", "http", "print"]) if s in SINK_CALLS]
+        sinks = [s for s in (_as_list(spec.get("never_to")) or list(SINKS)) if s in SINK_CALLS]
         if fields:
             out.append((name, fields, stays, sinks))
     return out

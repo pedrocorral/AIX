@@ -9,6 +9,7 @@ C#       Directory.Build.props or *.csproj LangVersion | TargetFramework(s) (the
 Returns {lang: (version_tuple_or_None, human_label, source)}; unknown versions are reported, never guessed."""
 import json, os, re, shutil, subprocess
 from pathlib import Path
+from codefiles import GENERATED_DIRS
 from guard import checked
 
 
@@ -19,7 +20,7 @@ def _min_version(spec: str):
 
 
 def _first(root: Path, names, depth=2):
-    for d in [root, *[p for p in root.rglob("*") if p.is_dir() and len(p.relative_to(root).parts) <= depth and not any(s in p.parts for s in (".git", "node_modules", ".venv", "venv", "target", "dist", "build"))]]:
+    for d in [root, *[p for p in root.rglob("*") if p.is_dir() and len(p.relative_to(root).parts) <= depth and not GENERATED_DIRS & set(p.parts)]]:
         for n in names:
             if (d / n).is_file():
                 yield d / n
@@ -156,7 +157,7 @@ def _folders(root: Path, depth: int = 3):
     for here, dirs, _files in os.walk(root):
         yield Path(here)
         deep = len(Path(here).relative_to(root).parts) >= depth
-        dirs[:] = [] if deep else sorted(d for d in dirs if not d.startswith(".") and d not in ("node_modules", "bin", "obj", "venv", "target"))
+        dirs[:] = [] if deep else sorted(d for d in dirs if not d.startswith(".") and d not in GENERATED_DIRS | {"bin"})   # bin/: .NET build output
 
 
 def csharp(root: Path):
@@ -169,9 +170,12 @@ def csharp(root: Path):
     return None, "C#: version unknown", "no LangVersion or TargetFramework in a .csproj"
 
 
-def detect(root: Path, langs=("python", "js", "rust", "java", "csharp")):
-    fns = {"python": python, "js": javascript, "rust": rust, "java": java, "csharp": csharp}
-    return {lang: fns[lang](root) for lang in langs}
+DETECTORS = {"python": python, "js": javascript, "rust": rust, "java": java, "csharp": csharp}   # the languages with a runtime to read
+LANGS = tuple(DETECTORS)
+
+
+def detect(root: Path, langs=LANGS):
+    return {lang: DETECTORS[lang](root) for lang in langs}
 
 
 if __name__ == "__main__":

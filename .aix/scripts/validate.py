@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import idcheck
+from yamlmini import parse_yaml, split_front_matter
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS, SKILLS, META = ROOT / "docs", ROOT / ".aix" / "skills", ROOT / ".aix" / "meta-docs"
@@ -18,24 +19,10 @@ errors, warnings = [], []
 
 
 def frontmatter(p: Path):
+    """(front matter as a dict, or None when the file has none; the whole text)."""
     t = p.read_text(encoding="utf-8", errors="replace")
-    if not t.startswith("---"):
-        return None, t
-    end = t.find("\n---", 3)
-    fm = t[3:end]
-    out = {}
-    for m in re.finditer(r"^([a-zA-Z_]+):[ \t]*(.*)$", fm, re.M):
-        key, value = m.group(1), m.group(2).strip()
-        if value in (">", "|", ">-", "|-"):  # YAML block scalar: join the indented lines that follow
-            block = []
-            for line in fm[m.end():].splitlines()[1:]:
-                if line.startswith((" ", "\t")):
-                    block.append(line.strip())
-                else:
-                    break
-            value = " ".join(block)
-        out[key] = value
-    return out, t
+    head, _ = split_front_matter(t)
+    return (parse_yaml(head) if t.startswith("---") else None), t
 
 
 def check_skills():
@@ -51,12 +38,12 @@ def _check_skill(md, base):
         flat = "-".join(parts[1:]) if parts[0] == "extern" else "-".join(parts)
         if not fm:
             errors.append(f"{md}: missing front-matter"); return
-        cls = fm.get("class", "").strip('"')
+        cls = str(fm.get("class") or "")
         if cls:
             flat = "-".join(cls.split("/")[1:]) if cls.startswith("extern/") else cls.replace("/", "-")
         if fm.get("name") != flat:
             errors.append(f"{md}: name '{fm.get('name')}' must equal the class flat name '{flat}' (the runtimes link by it); put the implementation's own name in `id:`")
-        if len(fm.get("description", "")) < 40:
+        if len(str(fm.get("description") or "")) < 40:
             warnings.append(f"{md}: description too short to trigger reliably")
 
 
@@ -67,11 +54,11 @@ def _check_instruction(md):
     fm, _ = frontmatter(md)
     if not fm or not fm.get("id"):
         errors.append(f"{md.relative_to(ROOT)}: instruction needs front-matter with `id:`"); return
-    if fm.get("block") == "true":
-        if not fm.get("section") and fm.get("order", "0") != "0":
+    if fm.get("block") in (True, "true"):
+        if not fm.get("section") and str(fm.get("order", "0")) != "0":
             errors.append(f"{md.relative_to(ROOT)}: a block needs `section:` (its H2 title) unless it is the header (order 0)")
         return  # blocks are AGENTS.md text; the description is for people, no trigger length needed
-    if len(fm.get("description", "")) < 40:
+    if len(str(fm.get("description") or "")) < 40:
         warnings.append(f"{md.relative_to(ROOT)}: description too short for the runtimes to pick it")
 
 

@@ -4,7 +4,9 @@ import ast, re
 from collections import defaultdict
 from pathlib import Path
 
-from codefiles import CODE_ROOTS, ROOT, rel, source_files
+from codefiles import CODE_ROOTS, EXT, ROOT, rel, source_files
+
+DATA_FOLDER_LANGS = ("python", "js")   # the languages whose string literals are read for data folders
 from depedges import iter_functions, parse_trees
 from graphmetrics import FACADE_NAMES, ROOT_STEMS, is_root_or_test, reach_sets
 import deadtokens
@@ -78,7 +80,7 @@ def data_folders(nodes) -> set:
     out = set()
     for n in nodes:
         f = ROOT / n
-        if f.suffix not in (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs"):
+        if EXT.get(f.suffix) not in DATA_FOLDER_LANGS:
             continue
         for m in PATH_LITERAL.finditer(f.read_text(encoding="utf-8", errors="replace")):
             for base in (ROOT, f.parent):

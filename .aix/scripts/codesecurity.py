@@ -38,7 +38,7 @@ def strip_comment(line: str, lang: str) -> str:
         return line
     if lang == "abap":
         return "" if line.startswith("*") else re.sub(LITERAL + "|" + r'".*$', lambda m: m.group(1) or "", line)
-    marker = r"#.*$" if lang == "py" else r"//.*$|/\*.*?\*/"
+    marker = r"#.*$" if lang == "python" else r"//.*$|/\*.*?\*/"
     return re.sub(LITERAL + "|" + marker, lambda m: m.group(1) or "", line)
 
 
@@ -112,7 +112,7 @@ def _not_code(raw: str, i: int, lines: list, lang) -> bool:
         _DOC_STATE["open"] = False   # before any early return: a file whose first line is a `def` must reset it too
     if DEFINITION.match(raw):
         return True
-    if lang != "py":
+    if lang != "python":
         return False
     quotes = raw.count('"""') + raw.count("'''")
     prose = _DOC_STATE["open"] or quotes > 0

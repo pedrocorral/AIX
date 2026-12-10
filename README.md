@@ -30,7 +30,8 @@ curl -fsSL https://raw.githubusercontent.com/pedrocorral/AIX/main/install.sh | s
 
 Windows, PowerShell (Git and Python 3.10+ installed first; tick "Add python.exe to PATH" in the Python installer):
 `irm https://raw.githubusercontent.com/pedrocorral/AIX/main/install.ps1 | iex`. It ends with `aix version`, or with a red line
-that names what failed. Already cloned? `./.aix/bin/aix self-install` (Windows: `.\.aix\bin\aix.cmd self-install`) does the
+that names what failed. An organisation with its own fork: put the fork's address in `kit_repo:` of `.aix/config.yaml` and
+on the `KIT_REPO` line of both installers, then use the fork's raw URLs above. Already cloned? `./.aix/bin/aix self-install` (Windows: `.\.aix\bin\aix.cmd self-install`) does the
 same from your clone (`--dry-run` shows the plan). `aix` not recognised in a new terminal? A terminal inside another
 program (an editor, Windows Terminal started earlier) may keep the PATH it started with: restart that program. Then, in a new terminal:
 

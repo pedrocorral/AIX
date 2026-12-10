@@ -20,12 +20,13 @@ from pathlib import Path
 
 from codefiles import ROOT
 from guard import checked
+from isoedit import KEYS
 from yamlmini import parse_tree
 
 DECL = "docs/requirements/isolations.yaml"
 CONTRACTS = "docs/requirements/isolations.contracts.json"
 NAME = re.compile(r"^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*$")
-ISO_KEYS = {"paths", "frontiers", "owner", "description"}
+ISO_KEYS = set(KEYS)   # the keys of one isolation, in the order isoedit writes them
 GONE = {"exposes": "`exposes` became `frontiers`: how deep outsiders may reach",
         "may_use": "`may_use` is gone: everything the frontiers do not limit is allowed"}
 STATUSES = ("accepted", "proposed", "rejected")

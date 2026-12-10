@@ -56,14 +56,7 @@ STEPS = {  # id -> (kind, what, label)
 
 
 def policies(project: Path = ROOT) -> dict:
-    out = {}
-    for layer, root in layers.layer_roots(project):
-        if layer == "user":
-            continue
-        for f in sorted((root / "policies").glob("*.yaml")) if (root / "policies").is_dir() else []:
-            data = layers.parse_yaml(f.read_text(encoding="utf-8"))
-            out[f.stem] = {**data, "name": f.stem, "layer": layer, "path": f}
-    return out
+    return layers.definitions(project, "policies")
 
 
 def default_of_layers(project: Path = ROOT):

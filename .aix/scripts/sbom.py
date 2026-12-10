@@ -16,7 +16,7 @@ from pathlib import Path
 from codefiles import ROOT
 import cvss
 from cvecheck import DIRECT_ONLY, all_dependencies, fixed_version, osv_query, osv_vuln, severity
-from licenses import config_licenses, rows as licence_rows
+from licenses import TO_DECIDE, config_licenses, rows as licence_rows
 import layers
 from guard import checked
 
@@ -104,7 +104,7 @@ def verdict(bill: dict, threshold: str) -> tuple:
     whose licence class needs a decision (strong copyleft, proprietary, unknown); a component not installed on disk
     has no licence read and nothing to decide."""
     over = [a for a in bill["advisories"] if cvss.rank(a["severity"]) <= cvss.rank(threshold)]
-    bad = [c for c in bill["components"] if c["licence"][1] in ("strong copyleft", "proprietary", "unknown")]
+    bad = [c for c in bill["components"] if c["licence"][1] in TO_DECIDE]
     return over, bad
 
 

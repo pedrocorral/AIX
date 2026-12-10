@@ -6,6 +6,7 @@ from pathlib import Path
 
 import agents
 from sections import INS_HEADER, MANAGED, replace_section
+from yamlmini import split_front_matter
 
 
 
@@ -22,7 +23,7 @@ def render_agents(project: Path, profile) -> bool:
     out = []
     for b in blocks:
         body = b["path"].read_text(encoding="utf-8")
-        body = body[body.find("\n---", 3) + 4:].strip("\n") if body.startswith("---") else body.strip("\n")
+        body = split_front_matter(body)[1].strip("\n")
         out.append((f"## {b['section']}\n" if b["section"] else "") + body + "\n")
     text = "\n".join(out)
     f = project / "AGENTS.md"
@@ -45,7 +46,7 @@ def _section_text(text: str, header: str) -> str:
 
 def _instruction_body(v: dict) -> str:
     body = v["path"].read_text(encoding="utf-8")
-    return body[body.find("\n---", 3) + 4:].lstrip("\n") if body.startswith("---") else body
+    return split_front_matter(body)[1]
 
 
 def _render_native(project: Path, chosen, iid: str, v: dict):

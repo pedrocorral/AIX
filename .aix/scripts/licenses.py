@@ -17,6 +17,7 @@ PERMISSIVE = ("MIT", "BSD", "APACHE", "ISC", "0BSD", "UNLICENSE", "ZLIB", "PSF",
 WEAK = ("LGPL", "MPL", "EPL", "CDDL", "CPL", "OSL", "CC-BY", "EUROPEAN UNION PUBLIC")
 STRONG = ("AGPL", "GPL", "SSPL", "EUPL", "CC-BY-SA", "BUSL", "COMMONS CLAUSE")
 CLASSES = ("permissive", "weak copyleft", "strong copyleft", "proprietary", "unknown")
+TO_DECIDE = CLASSES[2:]   # the classes the gate stops on (licenses and sbom)
 
 
 def _by_keywords(licence: str) -> str:
@@ -193,7 +194,7 @@ def main(args: list):
         out = ROOT / "docs" / "tests" / "code-licenses.md"
         out.write_text("# Licences (generated — do not edit)\n\n```\n" + text + "\n```\n", encoding="utf-8")
         print(f"\n  wrote {out.relative_to(ROOT)}")
-    bad = [r for r in table if r[4] in ("strong copyleft", "proprietary", "unknown")]
+    bad = [r for r in table if r[4] in TO_DECIDE]
     if "--gate" in args and bad:
         sys.exit(f"GATE FAILED: {len(bad)} licence(s) to decide")
     if "--gate" in args:

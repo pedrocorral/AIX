@@ -17,24 +17,14 @@ AGENTS = ROOT / "AGENTS.md"
 import agents
 import fsops
 from guard import checked
+from yamlmini import front_matter_of
 TARGETS = [a["skills"] for a in agents.AGENTS.values() if a["skills"]]
 
 
 def front_matter(text: str, key: str) -> str:
-    """Value of a front-matter key; YAML block scalars (`>` / `|`) are joined from their indented lines."""
-    m = re.search(rf"^{key}:[ \t]*(.*)$", text, re.M)
-    if not m:
-        return ""
-    value = m.group(1).strip()
-    if value not in (">", "|", ">-", "|-"):
-        return value
-    lines = []
-    for line in text[m.end():].splitlines()[1:]:
-        if line.startswith((" ", "\t")):
-            lines.append(line.strip())
-        else:
-            break
-    return " ".join(lines)
+    """Value of a front-matter key as text ("" when absent)."""
+    value = front_matter_of(text).get(key)
+    return "" if value is None else str(value)
 
 
 @checked

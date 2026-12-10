@@ -5,7 +5,7 @@ token validation, cookie flags, anti-forgery, CORS, raw HTML, signing keys in th
 SonarAnalyzer.CSharp is the referee (benchmark section 35); a string assembled above and used below is
 assembled.py's, input that reaches a sink is csharptaint.py's."""
 
-CS = {"cs"}
+CS = {"csharp"}
 RULES = [   # (vul, cwe, title, languages, regex, advice): the shape of securityrules.RULES, which takes them in
     ("VUL-INJ-001", "CWE-89", "SQL built from strings", CS,
      r"(?:(?:ExecuteSqlRaw(?:Async)?|FromSqlRaw|SqlQueryRaw|SqlQuery|ExecuteSqlCommand(?:Async)?|new\s+\w*(?:Command|DataAdapter)|\.(?:Query|Execute|ExecuteScalar|ExecuteReader|QueryFirst|QuerySingle|QueryMultiple)\w*(?:<[^<>()]*>)?)\s*\(|\bCommandText\s*=)\s*(?:\$@?\"[^\"]*\{|@\$\"[^\"]*\{|@?\"[^\"]*\"\s*\+|string\.(?:Format|Concat)\()",

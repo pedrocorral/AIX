@@ -15,6 +15,7 @@ from pathlib import Path
 from codefiles import EXT, ROOT
 from isodecl import CONTRACTS, DECL, fingerprint, read_contracts
 from isosurface import breaking, surface
+from yamlmini import split_front_matter
 
 DECISIONS = "docs/requirements/decisions"
 ADR_KEY = re.compile(r"^isolations:\s*(sha256:[0-9a-f]+|retired)\s*(?:#.*)?$", re.M)   # `retired`: the rules were removed on purpose
@@ -28,7 +29,7 @@ def adrs(root: Path = ROOT) -> list:
     """(number, file, status, fingerprint) of every ADR whose front matter carries `isolations:`, oldest first."""
     out = []
     for f in sorted((root / DECISIONS).glob("ADR-*.md")):
-        head = f.read_text(encoding="utf-8", errors="replace").split("\n---", 2)[0]
+        head = split_front_matter(f.read_text(encoding="utf-8", errors="replace"))[0]
         m, num = ADR_KEY.search(head), re.match(r"ADR-(\d+)", f.name)
         if m and num:
             st = STATUS.search(head)

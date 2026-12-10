@@ -1,5 +1,5 @@
 # AIX one-line installer for Windows (PowerShell):
-#   irm https://raw.githubusercontent.com/pedrocorral/AIX/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/pedrocorral/AIX/main/install.ps1 | iex     (a fork: its own raw URL)
 # Clones (or updates) the kit into $env:AIX_HOME (default %LOCALAPPDATA%\aix\kit) and runs `aix self-install`, which
 # writes %LOCALAPPDATA%\aix\bin\aix.cmd and adds that folder to your user PATH. Needs git and Python 3.9+. Rerunnable.
 # Every failure stops with a red message naming the cause; on success `aix` works in this window too.
@@ -30,7 +30,8 @@ function Invoke-Checked([string]$what, [scriptblock]$run) {
 }
 
 Update-SessionPath
-$repo = if ($env:AIX_REPO) { $env:AIX_REPO } else { "https://github.com/pedrocorral/AIX.git" }
+$KIT_REPO = "https://github.com/pedrocorral/AIX.git"   # the kit's address. An organisation's fork: change it here, in install.sh and in kit_repo: of .aix/config.yaml
+$repo = if ($env:AIX_REPO) { $env:AIX_REPO } else { $KIT_REPO }   # AIX_REPO=<url> overrides it for one run
 $dest = if ($env:AIX_HOME) { $env:AIX_HOME } else { Join-Path $env:LOCALAPPDATA "aix\kit" }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "install.ps1: git is required: https://git-scm.com/download/win, then run this again" }
 if (-not ((Test-Python "py" @("-3")) -or (Test-Python "python" @()))) {

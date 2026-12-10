@@ -22,6 +22,13 @@ The one-line installers `install.sh` (Linux, macOS) and `install.ps1` (Windows) 
 
 `aix self-update` pulls the clone (git, fast-forward only) and reminds you to upgrade your projects.
 
+**Where the kit comes from.** `kit_repo:` in the kit's `.aix/config.yaml` is the kit's address. The two installers
+carry the same address on their `KIT_REPO` line, because they run before any clone exists and cannot read the file. An
+organisation that keeps its own fork changes all three: `kit_repo:`, and `KIT_REPO` in `install.sh` and `install.ps1`.
+A test checks that the three agree. Its people then run the installer from the fork's own raw URL. `AIX_REPO=<url>`
+overrides the address for one run of an installer. `aix self-update` pulls from the clone's `origin`. When `origin` is
+not `kit_repo`, it says so and prints the `git remote set-url` command; it never changes the remote by itself.
+
 ## A project: `aix install --into DIR`
 Copies the payload into `DIR` and sets it up. In order:
 1. the kit files (`.aix/`, `AGENTS.md`); an existing item asks `[r]eplace [s]kip [m]erge`, or `--replace-all`,

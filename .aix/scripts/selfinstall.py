@@ -278,6 +278,29 @@ def is_git_clone(kit: Path) -> bool:
     return (kit / ".git").exists()
 
 
+def kit_repo(kit: Path) -> str:
+    """kit_repo: of the kit's .aix/config.yaml: where the kit comes from ("" when the line is absent)."""
+    from yamlmini import parse_yaml
+    return str(parse_yaml((kit / ".aix" / "config.yaml").read_text(encoding="utf-8")).get("kit_repo") or "")
+
+
+def origin_note(kit: Path) -> str:
+    """A note when the clone's origin is not kit_repo (an organisation moved the kit to its fork), with the command; else ""."""
+    wanted = kit_repo(kit)
+    now = subprocess.run(["git", "-C", str(kit), "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    if not wanted or _same_repo(wanted, now):
+        return ""
+    return (f"note: this clone pulls from {now or '(no origin)'}; kit_repo: in .aix/config.yaml says {wanted}.\n"
+            f"  To follow kit_repo: git -C \"{kit}\" remote set-url origin {wanted}")
+
+
+def _same_repo(a: str, b: str) -> bool:
+    """https://host/o/r(.git) and git@host:o/r(.git) name the same repository."""
+    import re
+    key = lambda u: re.sub(r"\.git$", "", re.sub(r"^(?:\w+://)?(?:[^@/]+@)?([^:/]+)[:/]", r"\1/", u.strip().rstrip("/"))).lower()
+    return key(a) == key(b)
+
+
 def git_pull(kit: Path):
     """Fast-forward the clone from its origin. Returns (ok, message); never raises."""
     if not shutil.which("git"):
@@ -305,6 +328,9 @@ def self_update(_args):
     if not ok:
         sys.exit(f"aix self-update: git pull failed: {message}")
     print(update_message(KIT, before, version_of(KIT)))
+    note = origin_note(KIT)
+    if note:
+        print(note)
 
 
 def version_of(root: Path) -> str:

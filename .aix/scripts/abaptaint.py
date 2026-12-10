@@ -15,7 +15,7 @@ from pathlib import Path
 import abapcalls
 from abapstyle import UNITS
 from codefiles import ROOT, rel
-from securityrules import ADVICE
+from securityrules import ADVICE, first_per_line
 
 SOURCE_READS = re.compile(r"->(?:get_form_fields?|get_header_field|get_cdata|get_form_data|form_data|query)\s*\(|->mv_action\b|\bsy-ucomm\b", re.I)
 DECLARED_SOURCE = re.compile(r"^(?:PARAMETERS?|SELECT-OPTIONS)\s+(\w+)", re.I)
@@ -248,8 +248,4 @@ def taint(paths) -> list:
             _Walk(project, fx, unit, _initial(project, fx, unit), _Scope(HOPS, findings, (fx.node(unit),))).run()
         if ".prog." in fx.f.name:
             _Walk(project, fx, ("PROGRAM", fx.f.name.split(".")[0], None, 0, 0), project.program_sources(fx), _Scope(HOPS + 1, findings, ())).run()
-    seen, out = set(), []
-    for fx in findings:
-        if (fx[0], fx[3], fx[4]) not in seen:
-            seen.add((fx[0], fx[3], fx[4])); out.append(fx)
-    return out
+    return first_per_line(findings)

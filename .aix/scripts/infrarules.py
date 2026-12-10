@@ -6,7 +6,7 @@ request mappings, postMessage to any origin. Each check reads one file and yield
 import re
 from pathlib import Path
 
-from codefiles import ROOT, SKIP, rel
+from codefiles import ROOT, SKIP, rel, suffixes
 from depscan import scan_dockerfile
 
 SHA = re.compile(r"@[0-9a-f]{40}\b")
@@ -350,7 +350,7 @@ ROUTES = [  # (applies to this file?, checks)
     (lambda f: f.name.startswith("Dockerfile") or f.name.endswith(".dockerfile"), [dockerfile]),
     (lambda f: f.suffix in YAML and re.match(r"^(?:docker-)?compose[\w.-]*\.ya?ml$", f.name), [compose]),
     (lambda f: f.suffix in YAML and not re.match(r"^(?:docker-)?compose[\w.-]*\.ya?ml$", f.name), [kubernetes, spring_yaml]),
-    (lambda f: f.suffix in (".js", ".ts", ".mjs", ".jsx", ".tsx"), [express_sessions, post_message]),
+    (lambda f: f.suffix in suffixes("js"), [express_sessions, post_message]),
     (lambda f: f.suffix in (".html", ".htm", ".jinja", ".jinja2", ".j2", ".ejs", ".hbs", ".vue"), [page_assets]),
     (lambda f: f.suffix in (".java", ".properties"), [spring]),
 ]

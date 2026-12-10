@@ -6,12 +6,11 @@ deep. Evidence to review, not proof: no types, no middleware, no cross-file."""
 import re
 from pathlib import Path
 
-from codefiles import ROOT, rel, source_files
-from securityrules import ACCEPT, ADVICE, SKIP_FILE, MARKER_LINES
+from codefiles import files_of, rel
+from securityrules import ACCEPT, ADVICE, SKIP_FILE, MARKER_LINES, first_per_line
 from javatypes import RECEIVER_CALL, local_types
 from bracecomments import strip_comments   # noqa: F401  (javataint imports it from here)
 
-JS_EXT = (".js", ".jsx", ".ts", ".tsx", ".mjs")
 SOURCES = re.compile(r"\breq(?:uest)?\.(?:query|params|body|headers|cookies|url|originalUrl|nextUrl)\b|\bctx\.(?:request\.)?(?:query|params|body|headers)\b"
                      r"|\bprocess\.(?:env|argv|stdin)\b|\bsearchParams\.get\(|\blocation\.(?:search|hash|href|pathname)\b|\bnew URLSearchParams\("
                      r"|\bformData\.get\(|\bdocument\.(?:cookie|referrer)\b|\breq(?:uest)?\.(?:json|text|formData)\(\)|\bwindow\.name\b")
@@ -354,13 +353,6 @@ def taint(paths) -> list:
     """Findings for every JS/TS file under `paths`, deduplicated by (row, file, line)."""
 
     findings = []
-    for p in paths:
-        base = (ROOT / p) if not Path(p).is_absolute() else Path(p)
-        for f in ([base] if base.is_file() else source_files([str(base)])):
-            if f.suffix in JS_EXT:
-                taint_file(f, findings)
-    seen, out = set(), []
-    for fx in findings:
-        if (fx[0], fx[3], fx[4]) not in seen:
-            seen.add((fx[0], fx[3], fx[4])); out.append(fx)
-    return out
+    for f in files_of(paths, "js"):
+        taint_file(f, findings)
+    return first_per_line(findings)

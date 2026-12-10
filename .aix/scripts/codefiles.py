@@ -5,7 +5,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP = {"node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".git", "target", ".next", ".aix", "docs", "vendor", "vendors", "third_party", "third-party", "obj"}
+GENERATED_DIRS = {"node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".git", "target", ".next", "obj"}   # dependencies, build output, git: no tool reads them
+SKIP = GENERATED_DIRS | {".aix", "docs", "vendor", "vendors", "third_party", "third-party"}   # nor the code tools: the kit, the docs, other people's code
 MINIFIED = (".min.js", ".min.css", ".bundle.js", "-min.js")   # never the project's code
 GENERATED = (".g.cs", ".g.i.cs", ".designer.cs", ".generated.cs")   # written by the .NET build or a designer, case aside
 LIBRARY = re.compile(r"^(?:jquery|jquery-ui|jquery\.[\w-]+|ace|three|angular|react|react-dom|vue|lodash|underscore|backbone|d3|moment|bootstrap|raphael|morris"
@@ -50,6 +51,13 @@ def default_roots():
         print("code_roots: none of the configured folders exists here; scanning the whole project (`aix code find` sets them)", file=sys.stderr)
     return CODE_ROOTS
 EXT = {".py": "python", ".js": "js", ".jsx": "js", ".ts": "js", ".tsx": "js", ".mjs": "js", ".rs": "rust", ".java": "java", ".abap": "abap", ".cs": "csharp"}
+
+
+def suffixes(lang: str) -> tuple:
+    """The extensions of one language in EXT, the only table of them."""
+    return tuple(s for s, l in EXT.items() if l == lang)
+
+
 STYLE_EXT = EXT   # the languages `aix code style` and `stats` read: all of them since C# has its graph (2.23.18)
 HUB_FAN = 3
 
@@ -71,6 +79,11 @@ def source_files(roots, ext: dict = EXT):
         for f in ([base] if base.is_file() else sorted(base.rglob("*"))):  # in one order on every system; SKIP applies below the given base only: an explicit `.aix/scripts` target is measured
             if _is_source(f, base, ext):
                 yield f  # empty files (bare __init__.py) are not nodes
+
+
+def files_of(paths, lang: str) -> list:
+    """The source files of one language below the paths (each a folder or a file, relative to ROOT or absolute)."""
+    return [f for f in source_files(paths) if EXT.get(f.suffix) == lang]
 
 
 def rel(p: Path) -> str:

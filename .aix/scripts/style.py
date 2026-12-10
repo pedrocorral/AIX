@@ -122,7 +122,7 @@ def card(fx, th, rt=None):
 
 
 def runtime_header(rt, langs):
-    return "  runtime: " + "; ".join(f"{rt[l][1]} ({rt[l][2]})" for l in ("python", "js", "rust", "java", "csharp") if l in langs and l in rt)
+    return "  runtime: " + "; ".join(f"{rt[l][1]} ({rt[l][2]})" for l in rt if l in langs)   # rt: runtime.detect, in its order
 
 
 def _table_row(fx, th) -> str:

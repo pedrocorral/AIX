@@ -35,6 +35,22 @@ class SelfUpdateUnits(unittest.TestCase):
         self.assertIn("2.0.0 -> 2.1.0", msg)
         self.assertIn("run `aix upgrade` inside each project", msg)
 
+    def test_one_kit_address(self):
+        """kit_repo: in config.yaml and the KIT_REPO line of both installers agree: a fork changes all three."""
+        import re
+        wanted = self.si.kit_repo(KIT)
+        self.assertTrue(wanted.startswith(("https://", "git@")), wanted)
+        for name, pattern in (("install.sh", r'^KIT_REPO="([^"]+)"'), ("install.ps1", r'^\$KIT_REPO = "([^"]+)"')):
+            m = re.search(pattern, (KIT / name).read_text(encoding="utf-8"), re.M)
+            self.assertIsNotNone(m, f"{name}: no KIT_REPO line")
+            self.assertEqual(m.group(1), wanted, f"{name} and .aix/config.yaml name different repositories")
+
+    def test_same_repository_in_any_spelling(self):
+        same = self.si._same_repo
+        self.assertTrue(same("https://github.com/o/AIX.git", "git@github.com:o/AIX.git"))
+        self.assertTrue(same("https://github.com/o/AIX.git", "https://github.com/o/aix/"))
+        self.assertFalse(same("https://github.com/o/AIX.git", "https://github.com/acme/AIX.git"))
+
     @needs_clone
     def test_git_pull_ok_and_failure(self):
         origin = self.home / "o.git"
@@ -44,6 +60,15 @@ class SelfUpdateUnits(unittest.TestCase):
         os.environ.update({k: v for k, v in env(self.home).items() if k.startswith("GIT_CONFIG")})
         ok, msg = self.si.git_pull(clone)
         self.assertTrue(ok, msg)
+        cfg = clone / ".aix" / "config.yaml"   # kit_repo names another repository: a note with the command, origin untouched
+        cfg.write_text("name: aix\nkit_repo: https://example.org/kit.git\n", encoding="utf-8")
+        note = self.si.origin_note(clone)
+        self.assertIn("kit_repo: in .aix/config.yaml says https://example.org/kit.git", note)
+        self.assertIn("remote set-url origin https://example.org/kit.git", note)
+        self.assertEqual(git(clone, "remote", "get-url", "origin", home=self.home).stdout.strip(), str(origin))
+        cfg.write_text(f"name: aix\nkit_repo: {origin}\n", encoding="utf-8")
+        self.assertEqual(self.si.origin_note(clone), "")
+        subprocess.run(["git", "-C", str(clone), "checkout", "-q", "--", ".aix/config.yaml"], env=env(self.home), check=True)
         subprocess.run(["git", "-C", str(clone), "remote", "set-url", "origin", str(self.home / "nowhere")], env=env(self.home), check=True)
         ok, msg = self.si.git_pull(clone)
         self.assertFalse(ok)

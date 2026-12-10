@@ -14,9 +14,9 @@ gave to `Url.IsLocalUrl` (or to IdentityServer's `GetAuthorizationContextAsync`)
 import re
 from pathlib import Path
 
-from codefiles import ROOT, rel, source_files
+from codefiles import files_of, rel
 from jstaint import Rules, _Walk, body_statements, method_index, strip_comments
-from securityrules import SKIP_FILE, MARKER_LINES
+from securityrules import SKIP_FILE, MARKER_LINES, first_per_line
 
 SOURCES = re.compile(r"\b(?:Request|HttpContext\.Request|context\.Request|httpContext\.Request)\.(?:Query|Form|Headers|Cookies|Params|QueryString|Path|PathBase|Body|RouteValues|ReadFormAsync|ReadFromJsonAsync)\b"
                      r"|\bRequest\[|\bRouteData\.Values\b")
@@ -183,17 +183,9 @@ def taint(paths) -> list:
     for f, loaded in files.items():
         taint_file(f, loaded, findings, index, walked)
     lines_of = {rel(f): loaded[1] for f, loaded in files.items()}
-    unique = {(fx[0], fx[3], fx[4]): fx for fx in reversed(findings)}   # the first of each (row, file, line)
-    return [fx for fx in findings if unique[fx[0], fx[3], fx[4]] is fx and not _checked_redirect(fx, lines_of.get(fx[3], []))]
+    return [fx for fx in first_per_line(findings) if not _checked_redirect(fx, lines_of.get(fx[3], []))]
 
 
 def _files(paths) -> dict:
     """{file: (text, lines)} of the C# files below the paths that no marker skips."""
-    files = {}
-    for p in paths:
-        base = (ROOT / p) if not Path(p).is_absolute() else Path(p)
-        for f in ([base] if base.is_file() else source_files([str(base)])):
-            loaded = _load(f) if f.suffix == ".cs" else None
-            if loaded is not None:
-                files[f] = loaded
-    return files
+    return {f: loaded for f in files_of(paths, "csharp") if (loaded := _load(f)) is not None}

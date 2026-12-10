@@ -171,7 +171,7 @@ def _java_index(files) -> dict:
 def _edges_of(f: Path, idx: dict, ownership: bool = True) -> list:
     lang = EXT[f.suffix]
     if lang == "python":
-        return py_module_edges(f, idx["py"])
+        return py_module_edges(f, idx["python"])
     if lang == "js":
         return js_module_edges(f)
     if lang == "abap":
@@ -187,7 +187,7 @@ def module_graph(roots, ownership: bool = True):
     `ownership=False` leaves out Rust's `mod x;` declarations (a module declared is not a module used)."""
     import abapdeps
     files = list(source_files(roots))
-    idx = {"py": python_index(files), "java": _java_index(files), "abap": abapdeps.index(files), "csharp": csharpedges.Index(files)}
+    idx = {"python": python_index(files), "java": _java_index(files), "abap": abapdeps.index(files), "csharp": csharpedges.Index(files)}
     node_of = {f: rel(csharpedges.node_of(abapdeps.node_of(f, idx["abap"]), idx["csharp"])) for f in files}
     nodes = set(node_of.values())
     edges = {(node_of[f], node_of.get(t, rel(t))) for f in files for t in _edges_of(f, idx, ownership) if node_of.get(t, rel(t)) != node_of[f] and node_of.get(t, rel(t)) in nodes}

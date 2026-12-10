@@ -11,6 +11,7 @@ from pathlib import Path
 
 import abaphygiene
 from codefiles import rel
+from hygiene import LOOP_VARS
 
 UNITS = {"METHOD": "ENDMETHOD", "FORM": "ENDFORM", "FUNCTION": "ENDFUNCTION", "MODULE": "ENDMODULE"}
 BLOCKS = {"IF": "ENDIF", "LOOP": "ENDLOOP", "DO": "ENDDO", "WHILE": "ENDWHILE", "CASE": "ENDCASE", "TRY": "ENDTRY", "AT": "ENDAT", "SELECT": "ENDSELECT"}
@@ -22,7 +23,6 @@ SECTION = re.compile(r"\b(PUBLIC|PROTECTED|PRIVATE)\s+SECTION\b")
 PARAM_SECTIONS = ("IMPORTING", "EXPORTING", "CHANGING", "RETURNING", "RAISING", "EXCEPTIONS")
 FORM_SKIP = {"TYPE", "LIKE", "STRUCTURE", "DEFAULT"}
 FUNCTION_PARAM = re.compile(r'^\*"\s+(?:(?:VALUE|REFERENCE)\((\w+)\)|(\w+)\s+(?:TYPE|LIKE|STRUCTURE)\b)', re.I)
-LOOP_VARS = {"i", "j", "k", "n", "x", "y", "z", "_", "e", "f", "p", "m", "t"}
 
 
 # ---- statements -------------------------------------------------------------------------------------------------

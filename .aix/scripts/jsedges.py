@@ -8,11 +8,11 @@ import json, os, re
 from pathlib import Path
 
 from bracecomments import STRINGS, strip_comments
-from codefiles import ROOT, SKIP
+from codefiles import ROOT, SKIP, suffixes
 from guard import checked
 
 JS_IMPORT = re.compile(r"""(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)|import\(\s*['"]([^'"]+)['"]\s*\)|^[ \t]*import\s*['"]([^'"]+)['"]""", re.M)   # the last: `import 'app/config/dayjs';`, a side-effect import
-JS_SUFFIXES = (".ts", ".tsx", ".js", ".jsx", ".mjs")
+JS_SUFFIXES = tuple(sorted(suffixes("js"), key=lambda e: not e.startswith(".ts")))   # TypeScript tried first
 TS_FOR_JS = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".mjs": (".mts", ".ts")}
 _TS_CONFIGS = {}    # folder -> {"baseUrl": Path, "paths": {pattern: [targets]}} or {}, once per run
 _WORKSPACES = {}    # ROOT -> {package name: (folder, package.json data)}, once per run

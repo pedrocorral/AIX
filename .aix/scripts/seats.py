@@ -13,6 +13,7 @@ Nothing free and nothing stale: refused, with the list of who is working."""
 import datetime, json, os, re, socket, subprocess, sys
 from pathlib import Path
 from guard import checked, has_keys
+from yamlmini import split_front_matter
 from typing import Annotated
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -146,11 +147,10 @@ def seat_name(n: int) -> str:
 def read_seat(path: Path) -> dict:
     fm = {}
     text = path.read_text(encoding="utf-8")
-    if text.startswith("---"):
-        for line in text[3:].split("\n---", 1)[0].splitlines():
-            if ":" in line:
-                k, v = line.split(":", 1)
-                fm[k.strip()] = v.strip()
+    for line in split_front_matter(text)[0].splitlines():   # raw `key: value` lines, not YAML: a task may hold a `#`
+        if ":" in line:
+            k, v = line.split(":", 1)
+            fm[k.strip()] = v.strip()
     fm["name"] = path.stem
     return fm
 

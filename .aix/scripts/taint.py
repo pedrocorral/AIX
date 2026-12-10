@@ -4,9 +4,9 @@ followed one level."""
 import ast, re
 from pathlib import Path
 
-from codefiles import ROOT, rel, source_files
+from codefiles import files_of, rel
 from depedges import iter_functions
-from securityrules import ACCEPT, ADVICE, SKIP_FILE, MARKER_LINES
+from securityrules import ACCEPT, ADVICE, SKIP_FILE, MARKER_LINES, first_per_line
 
 
 REQUEST_ATTRS = {"args", "form", "json", "values", "data", "files", "GET", "POST", "FILES", "META", "COOKIES", "query_params", "path_params",
@@ -268,14 +268,6 @@ def taint_file(file: Path, findings):
 
 def taint(paths):
     findings = []
-    for p in paths:
-        base = (ROOT / p) if not Path(p).is_absolute() else Path(p)
-        for f in ([base] if base.is_file() else source_files([str(base)])):
-            if f.suffix == ".py":
-                taint_file(f, findings)
-    seen, out = set(), []
-    for fx in findings:
-        key = (fx[0], fx[3], fx[4])
-        if key not in seen:
-            seen.add(key); out.append(fx)
-    return out
+    for f in files_of(paths, "python"):
+        taint_file(f, findings)
+    return first_per_line(findings)

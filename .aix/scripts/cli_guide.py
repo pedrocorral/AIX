@@ -2,6 +2,8 @@
 import os, re, sys
 from pathlib import Path
 
+from yamlmini import split_front_matter
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -30,7 +32,7 @@ def _guide_toc(chapters):
 
 def _chapter_body(path: Path) -> str:
     body = path.read_text(encoding="utf-8")
-    body = body[body.find("\n---", 3) + 4:].lstrip("\n") if body.startswith("---") else body
+    body = split_front_matter(body)[1]
     return body.rstrip("\n") + "\n"
 
 
