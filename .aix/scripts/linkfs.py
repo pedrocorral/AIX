@@ -21,17 +21,41 @@ def leaf_skills(skills_dir: Path):
         yield skill_md.parent, flat_name(rel.parts)
 
 
-def _linked(src: Path, dst: Path) -> bool:
-    """Make the link and say whether it leads to the folder: Windows without the privilege and some file systems refuse, and some systems report a link made and make none."""
+def _side_link(src: Path, dst: Path):
+    """A link to src made next to dst under a side name, returned only when it leads to src; else None and nothing left
+    at dst. Windows may let a link be made that does not resolve, and deletes a removed link only once no program holds
+    it: a try made at dst itself would leave dst half-gone, refusing writes ("Access is denied") for a while."""
+    for n, target in enumerate((os.path.relpath(src, dst.parent), str(src.resolve()))):
+        side = dst.with_name(f"{dst.name}.aix-link{n}")
+        if not _cleared(side):
+            continue   # a try of an earlier run is still being deleted: the next name, or a copy
+        try:
+            os.symlink(target, side, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            return None
+        if side.exists():
+            return side
+        _cleared(side)
+    return None
+
+
+def _cleared(side: Path) -> bool:
+    """No link left at the side name; False when one is there and cannot be removed yet (prune_dangling removes it later)."""
     try:
-        os.symlink(os.path.relpath(src, dst.parent), dst, target_is_directory=True)
-    except (OSError, NotImplementedError):
-        return False
-    if dst.exists():
+        if side.is_symlink():   # some systems report a link made and make none
+            _remove_link(side)
         return True
-    if dst.is_symlink():
-        _remove_link(dst)
-    return False
+    except OSError:
+        return False
+
+
+def _linked(src: Path, dst: Path) -> bool:
+    """Make dst a link to src when this system makes links that lead somewhere; dst is touched only then."""
+    side = _side_link(src, dst)
+    if side is None:
+        return False
+    os.replace(side, dst)
+    return True
 
 
 def _same_file(a: Path, b: Path) -> bool:
@@ -54,13 +78,11 @@ def refresh_copy(src: Path, dst: Path):
 
 def _replace_by_link(src: Path, dst: Path) -> bool:
     """Swap a copied folder for a link when a link can be made here; the copy stays when it cannot."""
-    trial = dst.with_name(dst.name + ".aix-link")
-    if trial.is_symlink():
-        _remove_link(trial)
-    if not _linked(src, trial):
+    side = _side_link(src, dst)
+    if side is None:
         return False
     _patiently(shutil.rmtree, dst)
-    os.replace(trial, dst)
+    os.replace(side, dst)
     return True
 
 

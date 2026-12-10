@@ -49,14 +49,25 @@ def _python_from_venv(root: Path):
     return None
 
 
+def working_python():
+    """(command, version) of the first of python3 / python on PATH that runs, or None. On Windows `python3` may be the
+    Microsoft Store shortcut, which is on PATH and runs nothing."""
+    for name in ("python3", "python"):
+        exe = shutil.which(name)
+        try:
+            v = _min_version(subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=10).stdout) if exe else None
+        except (OSError, subprocess.SubprocessError):
+            v = None
+        if v:
+            return name, v
+    return None
+
+
 def _python_on_path():
-    exe = shutil.which("python3") or shutil.which("python")
-    if not exe:
+    found = working_python()
+    if not found:
         return None
-    try:
-        v = _min_version(subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=10).stdout)
-    except Exception:
-        return None
+    v = found[1]
     return (v, f"Python {v[0]}.{v[1]}", "python on PATH (assumed: nothing in the project declares a version)") if v else None
 
 

@@ -1,7 +1,7 @@
 """2. A fresh install: exactly the payload arrives, nothing else; manifest matches; links; idempotent; --copy; collisions."""
-import json, shutil, sys, unittest
+import json, os, shutil, sys, unittest
 from pathlib import Path
-from helpers import KIT, LAUNCHER_NAME, assert_healthy, install, project_cmd, run, temp_home
+from helpers import KIT, LAUNCHER_NAME, assert_healthy, install, needs_symlinks, project_cmd, run, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
 import payload  # noqa: E402  the one list of what travels
@@ -140,6 +140,29 @@ class CopiedSkillFolders(unittest.TestCase):
         self.assertEqual((dst / "SKILL.md").read_text(encoding="utf-8"), "one")
         self.assertEqual(dst.stat().st_ino, folder, "the folder itself is never deleted")
         self.assertEqual((dst / "sub" / "b.md").stat().st_mtime_ns, kept, "an unchanged file is not written again")
+
+    def test_a_link_that_leads_nowhere_never_touches_the_folder(self):
+        """A system that makes links that do not resolve (seen on Windows): every try is made under a side name and
+        removed there; the skill folder is a plain copy, made once, with nothing of the tries left next to it."""
+        from unittest import mock
+        real = os.symlink
+        tries = []
+        def broken(target, at, target_is_directory=False):
+            tries.append(Path(at).name); real(str(self.root / "nowhere"), at, target_is_directory=target_is_directory)
+        dst = self.root / "agent" / "skills" / "one"
+        with mock.patch.object(self.linkfs.os, "symlink", broken):
+            self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=False), "copied (symlink unavailable)")
+        self.assertEqual(tries, ["one.aix-link0", "one.aix-link1"], "relative, then absolute; never at the folder itself")
+        self.assertTrue(dst.is_dir() and not dst.is_symlink())
+        self.assertEqual(sorted(p.name for p in dst.parent.iterdir()), ["one"])
+        self.assertEqual((dst / "SKILL.md").read_text(encoding="utf-8"), "one")
+
+    @needs_symlinks
+    def test_a_working_link_lands_at_the_folder(self):
+        dst = self.root / "agent" / "skills" / "one"
+        self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=False), "linked")
+        self.assertTrue(dst.is_symlink() and (dst / "SKILL.md").exists())
+        self.assertEqual(sorted(p.name for p in dst.parent.iterdir()), ["one"])
 
 if __name__ == "__main__":
     unittest.main()

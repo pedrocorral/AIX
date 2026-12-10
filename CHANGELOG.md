@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.23.31 — 2026-12-10
+
+- Windows, from a real self-test run of 2.23.30 (455 tests, 31 failed; 30 of those were one cause). A link to a skill folder was tried at the folder's own path. When the system made a link that did not resolve, `aix` removed it at that path. Windows deletes a removed link only once no program holds it (an antivirus, the indexer), so the path stayed half-gone: still seen as a folder, but refusing writes. The copy then failed with "Access is denied" or "The system cannot find the path specified" on a random skill, during `aix install` and the relinking after `aix upgrade`.
+- The fix: a link is now tried under a side name next to the folder (`<skill>.aix-link0`, relative target; then `.aix-link1`, absolute target) and moved into place only when it leads to the skill. The skill folder itself is touched only by a working link or by the copy. A side name that a link try of an earlier run left, and that Windows is still deleting, is skipped, and the next install removes it; it never stops an install. As before, a system that reports a link made and makes none (Wine) leaves nothing to remove.
+- Tests: `tests/test_install.py` simulates a system whose links lead nowhere. Every try lands on a side name, the folder is a plain copy, and nothing of the tries is left. The test fails with 2.23.30's code. A working link lands at the folder itself (where links are allowed).
+- The Python that runs: `runtime.working_python()` takes the first of `python3` / `python` that reports a version. On Windows `python3` can be the Microsoft Store shortcut, which is on PATH and runs nothing. The runtime detection stopped there instead of trying `python`, and the policy test's own check ran it and failed. The policy test now uses the same function.
+- Checked: the whole suite on Linux; `test_install`, `test_agents`, `test_policy`, `test_layers` and `test_upgrade` under Wine with Python 3.11. Not yet on a real Windows: `aix self-update` then `aix self-test` there.
+
 ## 2.23.30 — 2026-12-10
 
 - One source for each fact the scripts share, as 2.23.29 did for the agents' files. Before, a change made in one copy left the others behind.

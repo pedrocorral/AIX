@@ -1,10 +1,13 @@
 """16. Policies: anarchy and its synonyms, list/show/use/off, aix check verdicts, task done refused and --force,
 a task's own policy, a layer's defaults.yaml, a custom policy with its own check, the ## Cycle section in AGENTS.md."""
-import re, shutil, unittest
+import re, sys, unittest
 from helpers import KIT, assert_healthy, config, fixture, install, make_fork, project_cmd, temp_home, upgrade
 
 ACME = KIT / "examples" / "acme"
-PY = "python3" if shutil.which("python3") else "python"   # Windows installs it as python
+sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+import runtime  # noqa: E402
+
+PY = (runtime.working_python() or ("python",))[0]   # on Windows `python3` may be the Store shortcut, which runs nothing
 
 
 def agents_md(project):

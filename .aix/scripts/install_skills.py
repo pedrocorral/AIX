@@ -27,6 +27,18 @@ def disabled_skills(project: Path):
     return {s.strip() for s in m.group(1).split(",") if s.strip()} if m else set()
 
 
+def _prune(p: Path):
+    """Remove a link that leads nowhere. A side name left by a link try (`<skill>.aix-link0`) Windows may still be
+    deleting: it goes at a later install, never stopping this one."""
+    if ".aix-link" not in p.name:
+        remove_link(p); print(f"  {p.name:40s} -> pruned (source gone)")
+        return
+    try:
+        remove_link(p)
+    except OSError:
+        print(f"  {p.name:40s} -> a link try still being deleted by Windows; removed at a later install")
+
+
 def prune_dangling(project: Path):
     """Remove agent links whose skill folder no longer exists (skill removed or renamed)."""
     for t in agents.skill_dirs(project):
@@ -35,7 +47,7 @@ def prune_dangling(project: Path):
             continue
         for p in d.iterdir():
             if p.is_symlink() and not p.exists():
-                remove_link(p); print(f"  {p.name:40s} -> pruned (source gone)")
+                _prune(p)
 
 
 def _prepare(project: Path):

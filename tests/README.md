@@ -34,7 +34,7 @@ skipped when git or a tag is missing).
 | `helpers.py` | `run`, `install`, `upgrade`, `project_cmd`, `assert_healthy`, `make_fork`, `previous_kit`, `fixture`, `Terminal` (the launcher in a pseudo terminal); every `aix` a test runs has no keyboard and a time limit (`AIX_TEST_LIMIT`, 300 s) |
 | `fixtures/` | small template folders: a flat project, a three-project folder, a bare custom layer ([README](fixtures/README.md)) |
 | `test_kit.py` | the checkout: install, doctor, validate, graph gate on the scripts, selftests, help, the guide; the hand-off to a project's copy never repeats |
-| `test_install.py` | a fresh install: exactly the payload, manifest, links and pointers, idempotent, `--copy`, collisions; a copied skill folder refreshed in place; the unattended line run twice from inside the project, a project's copy refusing to install onto itself |
+| `test_install.py` | a fresh install: exactly the payload, manifest, links and pointers, idempotent, `--copy`, collisions; a copied skill folder refreshed in place; the unattended line run twice from inside the project, a project's copy refusing to install onto itself; a link that leads nowhere tried only under a side name (the folder a plain copy), a working link at the folder |
 | `test_upgrade.py` | from the previous release: files added, profile/instructions/`code_roots`/notes kept, local edit flagged |
 | `test_layers.py` | `.aix/org/` and `.aix/custom/`: fork install, a fork edit reaching the project, `--from`, `--from-org`, `--from-custom`; a Windows path recorded as a source |
 | `test_instructions.py` | enable/disable, rendered Copilot and Cursor files, AGENTS.md blocks, profiles, `aix rules` |
