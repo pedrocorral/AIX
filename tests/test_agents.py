@@ -1,5 +1,5 @@
 """11. aix agents: the fixed list, names and aliases, only the selected agents' folders and pointer files, deselection
-removes AIX files and keeps a person's, --agents at install, upgrade keeps the line, the checklist through a pty."""
+removes AIX files and keeps a person's, --agents at install, upgrade keeps the line, the checklist through a pty, every agent alone after install, replace-all and upgrade."""
 import os, unittest
 from helpers import Terminal, assert_healthy, config, install, previous_kit, project_cmd, temp_home, upgrade
 
@@ -152,6 +152,51 @@ class AgentsAtInstallAndUpgrade(unittest.TestCase):
         self.assertFalse((project / "CLAUDE.md").exists())
         self.assertFalse((project / ".gitignore").exists(), "answered n")
 
+
+
+class OnlyTheSelectedAgent(unittest.TestCase):
+    """For EVERY agent in the agents table: a project that selects that agent alone holds no AIX file of any other agent,
+    after install, after an install that replaces the existing files, after upgrade, and after any of these on a project
+    an older release filled with every agent. A new agent in the table is covered here without a line more."""
+    def setUp(self):
+        import sys
+        from helpers import KIT
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import agents
+        self.AGENTS = agents.AGENTS
+
+    def paths_of(self, name) -> set:
+        """What AIX writes for one agent: its skills folder, pointer files and rendered aix-* files (as patterns)."""
+        a = self.AGENTS[name]
+        return {a["skills"], *a["pointers"], *(f"{d}/aix-*" for d in a["rendered"])} - {None, ""}
+
+    def others(self, project, name):
+        """AIX files of the other agents that exist; a folder another agent shares with this one is this one's too."""
+        theirs = set().union(*(self.paths_of(n) for n in self.AGENTS if n != name)) - self.paths_of(name)
+        return sorted(p for p in theirs if any(project.glob(p)))
+
+    def test_every_agent_alone(self):
+        for name in self.AGENTS:
+            with self.subTest(agent=name):
+                home = temp_home(self); project = home / "repo"
+                install(home, project, "--agents", name, "--yes")
+                self.assertEqual(self.others(project, name), [], "install")
+                project_cmd(project, home, "install", "--into", ".", "--replace-all")   # no --agents: the choice is kept
+                self.assertIn(f"agents: [{name}]", config(project))
+                self.assertEqual(self.others(project, name), [], "install --replace-all")
+                upgrade(project, home)
+                self.assertEqual(self.others(project, name), [], "upgrade")
+
+    def test_files_left_for_other_agents_go_at_the_next_apply(self):
+        for name in self.AGENTS:
+            with self.subTest(agent=name):
+                home = temp_home(self); project = home / "repo"
+                install(home, project, "--agents", "all", "--yes")   # as an older release left it: every agent
+                cfg = project / ".aix" / "config.yaml"
+                cfg.write_text(cfg.read_text(encoding="utf-8") + f"agents: [{name}]\n", encoding="utf-8")   # "all" writes no line
+                self.assertNotEqual(self.others(project, name), [])
+                upgrade(project, home)
+                self.assertEqual(self.others(project, name), [], "the files of the agents not selected are gone")
 
 if __name__ == "__main__":
     unittest.main()

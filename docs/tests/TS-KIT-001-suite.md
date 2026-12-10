@@ -10,7 +10,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | File | Proves |
 |---|---|
 | `test_kit.py` | the checkout installs, doctor and validate pass, the scripts pass the graph gate, selftests, the hand-off never repeats |
-| `test_install.py` | exactly the payload arrives, manifest, links and pointers, idempotence, `--copy`, collisions, a copied skill folder refreshed in place |
+| `test_install.py` | exactly the payload arrives, manifest, links and pointers, idempotence, `--copy`, collisions, a copied skill folder refreshed in place, the unattended line, no install onto itself |
 | `test_upgrade.py` | upgrade from the previous release keeps the project's choices, adds files, flags local edits |
 | `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; a Windows path as a source |
 | `test_lessons.py` | the lessons: created empty and linked, never in the kit checkout, index and check (stale, fields, cap), `custom/` merged and `org/` overridden on upgrade, `--override-custom`, `--merge-org` |
@@ -18,7 +18,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
 | `test_code.py` | `aix code find` and the code tools, hidden folders, the checklist through a pty, clones the same on every run |
 | `test_migration.py` | a 1.x layout migrates on upgrade |
-| `test_agents.py` | agent selection, deselection, backups, `--agents`, upgrade, checklist |
+| `test_agents.py` | agent selection, deselection, backups, `--agents`, upgrade, checklist, every agent alone after install, replace-all and upgrade |
 | `test_gitignore.py` | the .gitignore lines and the `-bak` backups |
 | `test_selfinstall.py` | link, shell profiles, idempotence, dry run, refusal, `aix version`, the Windows wrapper in ASCII, the Windows user PATH value |
 | `test_selfcommands.py` | `self-update` units and command, `self-test`, `install.sh`, doctor leftovers |

@@ -13,7 +13,7 @@ Words are commands, dashes are modifiers. `aix help <command>` prints the detail
 | `aix self-update` | Pull the clone; then `aix upgrade` each project |
 | `aix self-test [NAME...] [--network] [-q]` | The kit's own test suite, from the clone |
 | `aix install [--copy]` | Inside a project: relink skills, pointer files, rendered instructions, `.gitignore` check |
-| `aix install --into DIR [--from SRC] [--from-org SRC] [--from-custom SRC] [--agents a,b] [--copy] [--replace-all\|--skip-all\|--merge-all]` | Copy the kit into a project and set it up |
+| `aix install --into DIR [--from SRC] [--from-org SRC] [--from-custom SRC] [--agents a,b] [--copy] [--replace-all\|--skip-all\|--merge-all] [--yes]` | Copy the kit into a project and set it up |
 | `aix upgrade [PROJECT] [--dry-run] [--yes] [--from-org SRC] [--from-custom SRC]` | Bring a project to the version of the `aix` on PATH |
 | `aix doctor` | Health check with a fix per problem |
 | `aix newie [N]` (alias `aix for-dummies`) | AIX one screen at a time: 1 the basics, 2 the loop, 3 making it yours |

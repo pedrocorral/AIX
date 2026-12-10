@@ -19,6 +19,12 @@ AGENTS = {  # name -> label, skills folder, pointer files, rendered folders, com
     "opencode": {"label": "OpenCode", "skills": ".opencode/skills", "pointers": [], "rendered": [], "detect": ["opencode"]},
     "codex":    {"label": "Codex CLI, Codex desktop, ChatGPT (AGENTS.md native)", "skills": ".agents/skills", "pointers": [], "rendered": [], "detect": ["codex"]},
 }   # gemini and codex share .agents/skills, the cross-agent skills folder: linked once, kept while either is selected
+
+
+def owner_of_pointer() -> dict:
+    """Every pointer file the kit writes -> its agent. The only place that says which file belongs to which agent:
+    install, upgrade, the payload and the scanners derive their lists from it."""
+    return {p: n for n, a in AGENTS.items() for p in a["pointers"]}
 ALIASES = {"vscode": "copilot", "vs-code": "copilot", "github": "copilot", "claude-code": "claude", "claude-desktop": "claude",
            "antigravity": "gemini", "gemini-cli": "gemini", "open-code": "opencode", "openai": "codex", "codex-cli": "codex", "chatgpt": "codex"}
 POINTER_MARK = "Read and follow `AGENTS.md`"   # every pointer file AIX writes starts with this sentence
@@ -193,24 +199,31 @@ def report(project: Path, rs):
     print(f"\n  configured: {conf or 'all (no agents: line)'}")
 
 
-def run(project: Path, names=None, list_only=False, title="aix agents") -> bool:
-    """Choose the agents (names, or the checklist in a terminal, or the table without one); write config; relink."""
+def _chosen(project: Path, rs, names, title: str, yes: bool):
+    """The agents asked for: named, ticked in a terminal, or None (nothing to change; why is printed)."""
     import sys, os as _os
+    if names:
+        return list(AGENTS) if names == ["all"] else [canonical(n) for n in names]
+    if not (sys.stdin.isatty() and not _os.environ.get("CI") and not yes):
+        report(project, rs)
+        why = "--yes: the agents stay as they are" if yes else "no terminal to ask: all agents are equipped"
+        print(f"  ({why}; `aix agents NAME...` or `aix install --agents a,b` chooses)")
+        return None
+    import codefind
+    chosen = codefind.checklist(rs, f"{title} — which agents does this project equip? ({project})", describe, "agents: in .aix/config.yaml")
+    if not chosen:
+        print("aix agents: cancelled, config unchanged" if chosen is None else "aix agents: nothing selected; keeping the current choice")
+        return None
+    return chosen
+
+
+def run(project: Path, names=None, list_only=False, title="aix agents", yes=False) -> bool:
+    """Choose the agents (names, or the checklist in a terminal, or the table without one); write config; relink."""
     rs = rows(project)
     if list_only:
         report(project, rs); return False
-    if names:
-        chosen = list(AGENTS) if names == ["all"] else [canonical(n) for n in names]
-    elif sys.stdin.isatty() and not _os.environ.get("CI"):
-        import codefind
-        chosen = codefind.checklist(rs, f"{title} — which agents does this project equip? ({project})", describe, "agents: in .aix/config.yaml")
-        if chosen is None:
-            print("aix agents: cancelled, config unchanged"); return False
-        if not chosen:
-            print("aix agents: nothing selected; keeping the current choice"); return False
-    else:
-        report(project, rs)
-        print("  (no terminal to ask: all agents are equipped; `aix agents NAME...` or `aix install --agents a,b` chooses)")
+    chosen = _chosen(project, rs, names, title, yes)
+    if chosen is None:
         return False
     before = selected(project)
     now = set_agents(project, chosen)

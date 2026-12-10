@@ -1,4 +1,4 @@
-aix install [--copy] [--into DIR] [--replace-all|--skip-all|--merge-all]
+aix install [--copy] [--into DIR] [--agents a,b] [--replace-all|--skip-all|--merge-all] [--yes]
 
 Links every enabled skill from skills/ into the folders each agent runtime reads (.opencode/skills, .claude/skills,
 .github/skills, .agents/skills, .cursor/skills), writes the pointer files for Copilot, Cursor and Gemini CLI if
@@ -7,9 +7,16 @@ into ~/.local/bin when that folder exists. Idempotent: run it after adding, remo
   --copy         copy skill folders instead of symlinking (filesystems or Windows setups without symlinks)
   --into DIR     first copy the kit payload (.aix/, AGENTS.md, CLAUDE.md, GEMINI.md, the docs/ seed) into an
                  existing project, asking per existing item:
-                 [r]eplace (yours kept as <item>.bak)  [s]kip  [m]erge (folders: add missing files only)
+                 [r]eplace (yours kept as <item>.bak; .aix/config.yaml keeps your agents, code folders, policy...)
+                 [s]kip  [m]erge (folders: add missing files only)
                  [R]/[S]/[M] same answer for the rest  [a]bort
   --replace-all | --skip-all | --merge-all   answer every collision without a terminal (CI)
+  --agents a,b   equip only these agents (else a checklist in a terminal, all without one)
+  --yes, -y      ask nothing else: the suggested code folders, the .gitignore lines, the agents as they are.
+                 Collisions are never answered by --yes: add one of the three above. Unattended, for a new clone:
+                 aix install --into . --agents copilot --replace-all --yes
+  --into always runs the kit's aix (the one on PATH), also from inside the project: a project's copy never installs
+                 itself onto itself.
   Layers: .aix/org/ (the organisation's) and .aix/custom/ (local overrides) follow one rule: copied when the origin
                  has the folder, replaced by aix upgrade when it has it, left alone when it does not. The origin is
                  this checkout, or the kit checkout named by --from. So a fork of the kit with a filled .aix/org/

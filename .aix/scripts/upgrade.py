@@ -82,7 +82,7 @@ def section(text: str, header: str) -> str:
 
 def _kit_text(project: Path, name: str) -> str:
     """The kit's text of a merged file: pointer files come from the layer-resolved template."""
-    if name in ("CLAUDE.md", "GEMINI.md"):
+    if name in payload.AGENT_OF:
         import seed
         agent = payload.AGENT_OF[name]
         return seed.pointer_text(project, name, seed.POINTERS[agent][1])
@@ -99,35 +99,11 @@ def _merge_sections(kit_text: str, proj_text: str) -> str:
     return out
 
 
-def _carry_key(out: str, proj_text: str, key: str) -> str:
-    """Copy one project-owned key (and, for maps such as use: and style:, its indented body) into the kit's text."""
-    pat = rf"^{key}:.*\n(?:[ \t]+\S.*\n?)*"
-    m = re.search(pat, proj_text, re.M)
-    if not m:
-        return out
-    block = m.group(0) if m.group(0).endswith("\n") else m.group(0) + "\n"
-    if re.search(rf"^{key}:", out, re.M):
-        return re.sub(pat, lambda _: block, out, count=1, flags=re.M)
-    return out.rstrip("\n") + "\n" + block
-
-
-def _merge_config(kit_text: str, proj_text: str) -> str:
-    """config.yaml: the kit's clean text, then the project's own keys and its code_roots line win."""
-    out = payload.clean_config(kit_text)
-    proj_text = proj_text.replace("aix/stacks/", "aix/frameworks/")  # 2.8.3 renamed the kit's framework standards
-    for key in PROJECT_KEYS:
-        out = _carry_key(out, proj_text, key)
-    m = re.search(r"^[ \t]+code_roots:.*$", proj_text, re.M)  # nested under paths:, set by `aix code find`
-    if m:
-        out = re.sub(r"^[ \t]+code_roots:.*$", lambda _: m.group(0), out, count=1, flags=re.M)
-    return out
-
-
 def _merge(name: str, kit_text: str, proj_text: str) -> str:
     """Pointer files merge by section; everything else by config keys."""
-    if name in ("AGENTS.md", "GEMINI.md", "CLAUDE.md"):
+    if name == "AGENTS.md" or name in payload.AGENT_OF:
         return _merge_sections(kit_text, proj_text)
-    return _merge_config(kit_text, proj_text)
+    return payload.merge_config(kit_text, proj_text)
 
 
 def merged_text(project: Path, name) -> str:
@@ -216,7 +192,7 @@ def old_layout(project: Path) -> bool:
 
 
 ROOT_LAUNCHERS = ("aix", "aix.cmd")
-POINTER_TEXT_FILES = ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/aix.mdc", "docs/INDEX.md")
+POINTER_TEXT_FILES = ("AGENTS.md", *payload.POINTER_FILES, "docs/INDEX.md")
 
 
 def _rewrite_old_paths(project: Path):
@@ -341,6 +317,12 @@ def migrate_doc_ids(project: Path):
             print(f"  docs: id {old} -> {new} in {rel} (a guide, not an id of the scheme)")
 
 
+def _relink(project: Path, failed: str):
+    """The project's own copy applies the kit (links, pointer files, nothing left for agents not selected); stops on failure."""
+    if subprocess.call([sys.executable, str(project / ".aix" / "scripts" / "aix.py"), "install"], cwd=project, stdout=subprocess.DEVNULL):
+        sys.exit(f"aix upgrade: {failed} (the reason is above); run `aix install` in the project")
+
+
 def _apply_plan(project: Path, rows, yes: bool):
     import manifest, gitignore
     print("\n  WARNING: `aix upgrade` is an experimental feature. Kit-owned files listed above are overwritten;\n"
@@ -352,8 +334,7 @@ def _apply_plan(project: Path, rows, yes: bool):
     manifest.write_manifest(project)
     gitignore.ask_and_apply(project, yes=yes, label="aix upgrade")  # after the files, so the agents line is final
     print(f"  applied {len(rows)} changes; relinking skills in the project")
-    if subprocess.call([sys.executable, str(project / ".aix" / "scripts" / "aix.py"), "install"], cwd=project, stdout=subprocess.DEVNULL):
-        sys.exit("aix upgrade: the files are upgraded, but relinking the skills failed (the reason is above); run `aix install` in the project")
+    _relink(project, "the files are upgraded, but relinking the skills failed")
     print("  done. Run `aix doctor` and `aix docs validate` in the project.")
 
 
@@ -374,6 +355,7 @@ def main(args):
         print("  already up to date")
         if not dry:
             import gitignore
+            _relink(project, "the files are current, but applying the kit failed")   # what an older release left is tidied all the same
             gitignore.ask_and_apply(project, yes=yes, label="aix upgrade")
         return
     import manifest

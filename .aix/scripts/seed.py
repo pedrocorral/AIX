@@ -4,18 +4,21 @@ files' text (templates/pointers/, a layer's copy winning)."""
 import shutil, sys
 from pathlib import Path
 
+import agents
 import payload
 from answer import ask
 
 KIT_ROOT = Path(__file__).resolve().parents[2]
 
 
-POINTERS = {  # agent -> (file, text) for the agents that do not read AGENTS.md by themselves
-    "claude": ("CLAUDE.md", "Read and follow `AGENTS.md` at the repository root. It is the single source of agent instructions for this project. Skills are available under `.claude/skills/` (installed from `.aix/skills/` by `aix install`).\n"),
-    "copilot": (".github/copilot-instructions.md", "Read and follow `AGENTS.md` at the repository root before doing anything.\n"),
-    "cursor": (".cursor/rules/aix.mdc", "---\ndescription: AIX agent contract\nalwaysApply: true\n---\nRead and follow `AGENTS.md` at the repository root before doing anything. Skills are in `.cursor/skills/`.\n"),
-    "gemini": ("GEMINI.md", "Read and follow `AGENTS.md` at the repository root. It is the single source of agent instructions for this project. Skills are available under `.agents/skills/` (installed from `.aix/skills/` by `aix install`).\n"),
+POINTER_TEXT = {  # agent -> the built-in text of its pointer file, when no layer and no kit template has one
+    "claude": "Read and follow `AGENTS.md` at the repository root. It is the single source of agent instructions for this project. Skills are available under `.claude/skills/` (installed from `.aix/skills/` by `aix install`).\n",
+    "copilot": "Read and follow `AGENTS.md` at the repository root before doing anything.\n",
+    "cursor": "---\ndescription: AIX agent contract\nalwaysApply: true\n---\nRead and follow `AGENTS.md` at the repository root before doing anything. Skills are in `.cursor/skills/`.\n",
+    "gemini": "Read and follow `AGENTS.md` at the repository root. It is the single source of agent instructions for this project. Skills are available under `.agents/skills/` (installed from `.aix/skills/` by `aix install`).\n",
 }
+POINTERS = {n: (a["pointers"][0], POINTER_TEXT.get(n, "Read and follow `AGENTS.md` at the repository root.\n"))
+            for n, a in agents.AGENTS.items() if a["pointers"]}   # agent -> (file, text); the file from the agents table
 
 
 CHOICES = "[r]eplace  [s]kip  [m]erge  [R]eplace all  [S]kip all  [M]erge all  [a]bort"
@@ -64,6 +67,8 @@ def replace_item(src: Path, dst: Path):
         bak.unlink()
     dst.rename(bak)
     copy_item(src, dst)
+    if dst.name == "config.yaml" and dst.parent.name == ".aix":   # the project's choices (agents, code folders, policy...) stay
+        dst.write_text(payload.merge_config(dst.read_text(encoding="utf-8"), bak.read_text(encoding="utf-8")), encoding="utf-8")
 
 
 def seed_sources(project: Path, name: str) -> list:

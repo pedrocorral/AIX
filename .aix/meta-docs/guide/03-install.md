@@ -33,6 +33,12 @@ Copies the payload into `DIR` and sets it up. In order:
 6. `.gitignore`: shows the lines AIX needs and adds them on a y/N;
 7. the code folders: `aix code find`'s checklist, or the table without a terminal.
 
+`--yes` (`-y`) asks nothing in steps 4 to 7: the agents stay as they are (or `--agents` names them), the
+`.gitignore` lines are added, the suggested code folders are kept. It never answers step 1; add `--replace-all`,
+`--skip-all` or `--merge-all`. So a script that sets up a new clone runs
+`aix install --into . --agents copilot --replace-all --yes`. `--into` always runs the kit's `aix` on PATH, from
+inside the project too.
+
 Where AIX is about to write and a file of yours already exists (`CLAUDE.md`, `.github/skills/`), it is kept as
 `<name>-bak` first, never a parent folder.
 

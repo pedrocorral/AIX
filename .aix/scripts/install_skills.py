@@ -39,13 +39,16 @@ def prune_dangling(project: Path):
 
 
 def _prepare(project: Path):
-    """What must be in place before the links: the seeded docs, the foreign files backed up, dangling links gone."""
+    """What must be in place before the links: the seeded docs, the foreign files backed up, dangling links gone, and
+    nothing of AIX's left for an agent the project does not select (whatever command or older release put it there)."""
     if not (project / "AIX-DEVELOPMENT.md").exists():
         seed_project(project)  # a project without docs/ (e.g. installed before the seed existed) gets it now
         lessons.ensure(project)  # created when missing, never copied: no upgrade can overwrite the project's lessons
     for rel, bak in agents.backup_foreign(project):
         print(f"  {rel} was not AIX's: kept as {bak}")
     prune_dangling(project)
+    for rel in agents.remove_deselected(project, agents.selected(project)):
+        print(f"  removed {rel} (its agent is not selected)")
 
 
 def _apply(project: Path, copy: bool):

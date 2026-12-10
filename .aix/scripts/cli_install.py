@@ -3,10 +3,12 @@ payload, layers, seeded docs, agents, links, .gitignore, code folders. `aix inst
 import sys
 from pathlib import Path
 
+from project import same_folder
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
-INSTALL_OPTIONS = {"--copy", "--into", "--from", "--from-org", "--from-custom", "--agents", "--replace-all", "--skip-all", "--merge-all"}
+INSTALL_OPTIONS = {"--copy", "--into", "--from", "--from-org", "--from-custom", "--agents", "--replace-all", "--skip-all", "--merge-all", "--yes", "-y"}
 
 
 def _option_value(args, flag, into):
@@ -22,9 +24,10 @@ def _option_value(args, flag, into):
 class InstallArgs:
     """What `aix install` was asked: copy mode, target folder, collision answer, sources, agents."""
     def __init__(self, args):
-        bad = [a for a in args if a.startswith("--") and a not in INSTALL_OPTIONS]
+        bad = [a for a in args if a.startswith("-") and a not in INSTALL_OPTIONS]
         if bad:
-            sys.exit(f"aix install: unknown option {' '.join(bad)}. Options: --copy, --into DIR, --from SRC, --from-org SRC, --from-custom SRC, --agents a,b, --replace-all, --skip-all, --merge-all (aix help install)")
+            sys.exit(f"aix install: unknown option {' '.join(bad)}. Options: --copy, --into DIR, --from SRC, --from-org SRC, --from-custom SRC, --agents a,b, --replace-all, --skip-all, --merge-all, --yes (aix help install)")
+        self.yes = "--yes" in args or "-y" in args   # no question: the suggested code folders, the .gitignore lines, the agents as they are
         self.copy = "--copy" in args
         self.into = _into_dir(args)
         self.mode = next((m for flag, m in (("--replace-all", "replace"), ("--skip-all", "skip"), ("--merge-all", "merge")) if flag in args), "ask")
@@ -60,16 +63,18 @@ def _install_new_project(a: "InstallArgs"):
     """The whole `aix install --into DIR`: payload, layers, docs seed, agents, links, .gitignore, code folders."""
     import install_skills as inst, source as srcmod, agents, gitignore, codefind
     origin = _origin_of(a.src, a.layer_src)
+    if same_folder(origin, a.into):
+        sys.exit(f"aix install: {a.into} is the copy of aix that is running; it cannot install itself onto itself. "
+                 "Run the kit's aix (the one `aix self-install` put on PATH), or `aix upgrade` inside the project.")
     inst.copy_kit_into(a.into, a.mode, kit=origin)
     if a.src:
         srcmod.record(a.into, a.src)
     srcmod.install_layers(a.into, srcmod.resolve_layers(origin, srcmod.layer_sources(a.into, a.layer_src)))
     inst.seed_project(a.into, kit=origin)  # docs/ from .aix/templates/docs overlaid by the layers' templates/docs
-    agents.run(a.into, a.wanted_agents.split(",") if a.wanted_agents else None, title="aix install")  # names, checklist, or all
-    agents.remove_deselected(a.into, agents.selected(a.into))
+    agents.run(a.into, a.wanted_agents.split(",") if a.wanted_agents else None, title="aix install", yes=a.yes)  # names, checklist, or as they are
     inst.install_into(a.into, a.copy)
-    gitignore.ask_and_apply(a.into, label="aix install")
-    codefind.run(a.into, title="aix install")  # checklist in a terminal; the table and a hint otherwise
+    gitignore.ask_and_apply(a.into, yes=a.yes, label="aix install")
+    codefind.run(a.into, yes=a.yes, title="aix install")  # checklist in a terminal; the table and a hint otherwise
 
 
 def cmd_install(args):

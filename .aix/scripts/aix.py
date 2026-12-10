@@ -30,7 +30,8 @@ def is_kit() -> bool:
 
 def _runs_from_this_checkout(argv) -> bool:
     """Commands that act on or from THIS checkout (the kit on PATH), never a project's older copy."""
-    return argv[:1] in (["upgrade"], ["self-install"], ["self-update"], ["self-test"]) or argv[:2] == ["install", "aix"]
+    return (argv[:1] in (["upgrade"], ["self-install"], ["self-update"], ["self-test"]) or argv[:2] == ["install", "aix"]
+            or (argv[:1] == ["install"] and "--into" in argv))   # a project's copy would copy itself onto itself
 
 
 def _allowed_outside_a_project(argv) -> bool:

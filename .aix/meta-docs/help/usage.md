@@ -21,6 +21,7 @@ The kit
       --agents a,b                    equip only these agents (else: a checklist in a terminal, all without one)
       --into asks per existing item: [r]eplace [s]kip [m]erge [R/S/M] all [a]bort  (replace keeps <item>.bak)
       --replace-all | --skip-all | --merge-all   answer for every collision without asking (CI, no terminal)
+      --yes, -y                       no other question: suggested code folders, .gitignore lines, agents as they are
   aix upgrade [PROJECT] [--dry-run] [--yes]
                                       bring a project's kit files up to this checkout: overwrites kit-owned paths,
                                       merges AGENTS.md and .aix/config.yaml, never touches your docs, code or extern skills

@@ -65,6 +65,4 @@ def run_agents(args):
     changed = agents.run(ROOT, names, "--list" in args)
     if not (changed or names):
         return False
-    for r in agents.remove_deselected(ROOT, agents.selected(ROOT)):
-        print(f"  removed {r}")
-    return True   # aix.py re-applies the installation and the .gitignore step
+    return True   # aix.py re-applies the installation (which removes what deselected agents had) and the .gitignore step

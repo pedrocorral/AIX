@@ -1,7 +1,7 @@
 """2. A fresh install: exactly the payload arrives, nothing else; manifest matches; links; idempotent; --copy; collisions."""
 import json, shutil, sys, unittest
 from pathlib import Path
-from helpers import KIT, assert_healthy, install, project_cmd, run, temp_home
+from helpers import KIT, LAUNCHER_NAME, assert_healthy, install, project_cmd, run, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
 import payload  # noqa: E402  the one list of what travels
@@ -78,6 +78,43 @@ class InstallOptions(unittest.TestCase):
         r = run(["install", "--into", "--copy"], cwd=KIT, home=self.home, check=False)
         self.assertNotEqual(r.returncode, 0)
 
+
+
+class Unattended(unittest.TestCase):
+    """A script sets up a new clone with one line; `--into` never runs a project's copy onto itself."""
+    def setUp(self):
+        self.home = temp_home(self); self.project = self.home / "repo"
+        (self.project / "ui" / "src").mkdir(parents=True); (self.project / "ui" / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+
+    def test_one_line_twice_from_inside_the_project(self):
+        line = ["install", "--into", ".", "--agents", "copilot", "--replace-all", "-y"]
+        self.project.mkdir(exist_ok=True)
+        run(line, cwd=self.project, home=self.home)
+        r = run(line, cwd=self.project, home=self.home)   # the kit's aix, from inside: replace all no longer loses what it copies
+        self.assertIn("replaced: .aix/config.yaml", r.stdout)
+        config = (self.project / ".aix" / "config.yaml").read_text(encoding="utf-8")
+        self.assertIn("agents: [copilot]", config)
+        self.assertRegex(config, r"code_roots:.*ui", "--yes keeps the suggested code folder")
+        self.assertIn("ui", run(["code", "find", "--list"], cwd=self.project, home=self.home).stdout)
+
+    def test_replace_all_keeps_the_projects_choices(self):
+        run(["install", "--into", ".", "--agents", "copilot", "-y"], cwd=self.project, home=self.home)
+        run(["install", "--into", ".", "--replace-all"], cwd=self.project, home=self.home)   # no --agents this time
+        config = (self.project / ".aix" / "config.yaml").read_text(encoding="utf-8")
+        self.assertIn("agents: [copilot]", config, "replacing config.yaml keeps the project's own lines")
+        self.assertRegex(config, r"code_roots: \[ui\]")
+        for other in (".cursor", ".claude", "GEMINI.md", "CLAUDE.md", ".opencode"):
+            self.assertFalse((self.project / other).exists(), f"{other}: only Copilot is equipped")
+
+    def test_the_projects_own_copy_refuses_and_unknown_options_stop(self):
+        install(self.home, self.project)
+        own = self.project / ".aix" / "bin" / LAUNCHER_NAME
+        r = run(["install", "--into", ".", "--replace-all"], cwd=self.project, home=self.home, launcher=own, check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("cannot install itself onto itself", r.stderr)
+        self.assertTrue((self.project / ".aix" / "config.yaml").exists())
+        r = run(["install", "--into", ".", "-R"], cwd=self.project, home=self.home, check=False)
+        self.assertIn("unknown option -R", r.stderr)
 
 
 class CopiedSkillFolders(unittest.TestCase):
