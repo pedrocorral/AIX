@@ -1,7 +1,7 @@
 """13. The self-* family and the installer: aix self-update against a local origin, aix self-test on one file,
 install.sh end to end with a local repository, and doctor's warning about a deselected agent's leftovers."""
 import os, shutil, subprocess, unittest
-from helpers import KIT, LAUNCHER_NAME, env, needs_clone, install, project_cmd, run, temp_home
+from helpers import KIT, LAUNCHER_NAME, env, needs_clone, needs_symlinks, install, project_cmd, run, temp_home
 
 
 def git(cwd, *args, home):
@@ -113,6 +113,7 @@ class InstallSh(unittest.TestCase):
 
 
 class DoctorLeftovers(unittest.TestCase):
+    @needs_symlinks
     def test_warns_about_a_deselected_agents_files(self):
         home = temp_home(self)
         project = home / "app"

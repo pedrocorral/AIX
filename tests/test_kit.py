@@ -62,5 +62,14 @@ class HandOff(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("stopped instead of starting another copy", r.stderr)
 
+
+class NoInput(unittest.TestCase):
+    """A question with nothing to read is no answer (Windows reports NUL, its empty input, as a terminal)."""
+    def test_ask_returns_the_default_at_end_of_input(self):
+        import subprocess, sys
+        code = f"import sys; sys.path.insert(0, {str(KIT / '.aix' / 'scripts')!r}); import answer; print(repr(answer.ask('q? ')), repr(answer.ask('q? ', None)))"
+        r = subprocess.run([sys.executable, "-c", code], stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.stdout.split()[-2:], ["''", "None"], r.stdout + r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

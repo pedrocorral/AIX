@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codefiles import STYLE_EXT as EXT, SKIP, ROOT   # every language any tool reads, C# included
+from answer import ask
 from guard import checked
 
 MARKERS = {"pyproject.toml": "python project", "setup.py": "python project", "package.json": "node package", "Cargo.toml": "rust crate",
@@ -99,7 +100,7 @@ def prompt_list(rows, describe_row):
     out = []
     for r in rows:
         a, b, status = describe_row(r)
-        ans = input(f"  {r['name']:24s} {a:22s} {b:15s} {status:22s} keep? [{'Y/n' if r['on'] else 'y/N'}] ").strip().lower()
+        ans = ask(f"  {r['name']:24s} {a:22s} {b:15s} {status:22s} keep? [{'Y/n' if r['on'] else 'y/N'}] ").lower()
         if ans in ("y", "yes") or (not ans and r["on"]):
             out.append(r["name"])
     return out

@@ -18,6 +18,8 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import payload
+from answer import ask
+from project import same_folder
 MERGED_FILES = payload.merged_paths(KIT)
 PROJECT_KEYS = payload.PROJECT_KEYS  # config.yaml lines the project owns
 OLD_LAYOUT = {"scripts": ".aix/scripts", "templates": ".aix/templates", "skills": ".aix/skills", "docs/meta-docs": ".aix/meta-docs",
@@ -206,7 +208,7 @@ def describe(project: Path, d: str, action: str, rel: Path, edited=()) -> str:
 def confirm(question: str) -> bool:
     if not sys.stdin.isatty():
         sys.exit("no terminal to confirm; rerun with --yes")
-    return input(question).strip().lower() in ("y", "yes")
+    return ask(question).lower() in ("y", "yes")
 
 
 def old_layout(project: Path) -> bool:
@@ -350,7 +352,8 @@ def _apply_plan(project: Path, rows, yes: bool):
     manifest.write_manifest(project)
     gitignore.ask_and_apply(project, yes=yes, label="aix upgrade")  # after the files, so the agents line is final
     print(f"  applied {len(rows)} changes; relinking skills in the project")
-    subprocess.call([sys.executable, str(project / ".aix" / "scripts" / "aix.py"), "install"], cwd=project, stdout=subprocess.DEVNULL)
+    if subprocess.call([sys.executable, str(project / ".aix" / "scripts" / "aix.py"), "install"], cwd=project, stdout=subprocess.DEVNULL):
+        sys.exit("aix upgrade: the files are upgraded, but relinking the skills failed (the reason is above); run `aix install` in the project")
     print("  done. Run `aix doctor` and `aix docs validate` in the project.")
 
 
@@ -362,7 +365,7 @@ def main(args):
     _refresh_layers(project, layer_src, dry, modes)
     if _migrate_if_old(project, yes, dry):
         return
-    if project == KIT:
+    if same_folder(project, KIT):
         sys.exit("aix upgrade: you are running this project's own copy of aix, which cannot upgrade itself. "
                  "Run the kit checkout's aix (the one on PATH, or /path/to/kit/aix upgrade) from inside the project.")
     rows = plan(project)

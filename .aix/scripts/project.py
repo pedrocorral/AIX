@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """Leaf: locate the AIX project that a command acts on."""
+import os
 from pathlib import Path
+
+
+def same_folder(a: Path, b: Path) -> bool:
+    """One folder under two names is one folder: a short 8.3 name, another drive letter, a junction or a link (Windows)."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return Path(a).resolve() == Path(b).resolve()
 
 
 def find_project(start: Path):

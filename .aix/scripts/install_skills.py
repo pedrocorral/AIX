@@ -8,13 +8,14 @@ Runtimes expect:  <target>/<flat-name>/SKILL.md      (flat, one folder per skill
 flat-name = path components joined with '-'  (.aix/skills/security/audit-injection -> security-audit-injection)
 The `name:` in each SKILL.md front-matter MUST equal the flat name (validate.py checks this).
 """
-import argparse, shutil, sys
+import argparse, os, shutil, sys
 from pathlib import Path
 
 KIT_ROOT = Path(__file__).resolve().parents[2]
 import lessons
 import agents  # which agents (Claude, Copilot, Cursor, Gemini, OpenCode, Codex) the project equips: folders and pointer files
 from agentsmd import render_instructions
+from fsops import remove_link
 from linkfs import link_or_copy
 from manifest import write_manifest
 from seed import POINTERS, copy_kit_into, pointer_text, seed_project
@@ -34,7 +35,7 @@ def prune_dangling(project: Path):
             continue
         for p in d.iterdir():
             if p.is_symlink() and not p.exists():
-                p.unlink(); print(f"  {p.name:40s} -> pruned (source gone)")
+                remove_link(p); print(f"  {p.name:40s} -> pruned (source gone)")
 
 
 def _prepare(project: Path):
@@ -62,6 +63,9 @@ def install_into(project: Path, copy: bool):
         _prepare(project)
         _apply(project, copy)
     except PermissionError as e:
+        if os.name == "nt":   # on Windows the usual cause is a program holding a file, not an owner
+            sys.exit(f"aix install: Windows refused to change {e.filename} ({e.strerror}): a program has a file there open "
+                     "(an editor, a terminal in that folder, the antivirus). Close it and run `aix install` again.")
         sys.exit(f"aix install: cannot write {e.filename}: {project} belongs to another user, whose skill links are already in place "
                  f"(they run `aix install` there). Your PATH link is done; your own projects need `aix install --into DIR`.")
 

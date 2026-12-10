@@ -7,7 +7,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from project import find_project
+from project import find_project, same_folder
 import helptext
 from cli_install import cmd_install
 from cli_guide import run_guide
@@ -38,14 +38,6 @@ def _allowed_outside_a_project(argv) -> bool:
 
 
 HANDED_OFF = "AIX_HANDED_OFF"   # set for the copy a command is handed to, and only for it: that copy never hands it on
-
-
-def _same_folder(a: Path, b: Path) -> bool:
-    """One folder under two names is one folder: a short 8.3 name, another drive letter, a junction or a link (Windows)."""
-    try:
-        return os.path.samefile(a, b)
-    except OSError:
-        return a.resolve() == b.resolve()
 
 
 def _handoff_to(project: Path, argv, plain_install: bool):
@@ -79,7 +71,7 @@ def reexec_in_project(argv):
             return
         sys.exit("aix: not inside an AIX project (no .aix/config.yaml here or above). "
                  "Use `aix install --into DIR` to add AIX to a project, or cd into one.")
-    if _same_folder(project, ROOT):
+    if same_folder(project, ROOT):
         return
     if handed_off:   # a copy that thinks it is not the project's would start another, and that one another, without end
         sys.exit(f"aix: the copy at {ROOT} was started to run in {project} and does not see itself there; "

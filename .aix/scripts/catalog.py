@@ -15,6 +15,7 @@ SKILLS = ROOT / ".aix" / "skills"
 MANIFEST = ROOT / ".aix" / "config.yaml"
 AGENTS = ROOT / "AGENTS.md"
 import agents
+import fsops
 from guard import checked
 TARGETS = [a["skills"] for a in agents.AGENTS.values() if a["skills"]]
 
@@ -122,7 +123,9 @@ def unlink_everywhere(flat, project=None, targets=None):
     project = project or ROOT
     for t in (targets if targets is not None else agents.skill_dirs(project)):
         p = project / t / flat
-        if p.is_symlink() or p.is_file():
+        if p.is_symlink():
+            fsops.remove_link(p)
+        elif p.is_file():
             p.unlink()
         elif p.is_dir():
             shutil.rmtree(p)

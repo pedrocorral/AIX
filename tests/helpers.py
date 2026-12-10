@@ -8,6 +8,17 @@ from pathlib import Path
 KIT = Path(__file__).resolve().parents[1]
 needs_git = unittest.skipIf(not shutil.which("git"), "git not available")
 needs_clone = unittest.skipUnless(shutil.which("git") and (Path(__file__).resolve().parents[1] / ".git").exists(), "git and a clone of the kit: the kit under test is a plain copy")
+def symlinks_allowed() -> bool:
+    """Windows creates links only with Developer Mode or as an administrator."""
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            os.symlink(d, Path(d) / "link", target_is_directory=True)
+            return (Path(d) / "link").exists()
+        except OSError:
+            return False
+
+
+needs_symlinks = unittest.skipUnless(symlinks_allowed(), "this system does not let this user make links")
 needs_terminal = unittest.skipIf(os.name == "nt", "pseudo-terminal: Linux/macOS only")
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 LAUNCHER_NAME = "aix.cmd" if os.name == "nt" else "aix"
@@ -171,6 +182,8 @@ def previous_kit(test, home: Path) -> Path:
     prev = next((t for t in r.stdout.split() if t.startswith("v") and vtuple(t[1:]) < current), None)
     if not prev:
         test.skipTest("no previous tag")
+    if os.name == "nt" and vtuple(prev[1:]) < (2, 23, 27):
+        test.skipTest(f"{prev} predates the Windows fixes (exit codes, the hand-off, paths): it cannot run on Windows")
     dest = home / "prev-kit"
     subprocess.run(["git", "worktree", "add", "-q", str(dest), prev], cwd=str(KIT), env=env(home), check=True, capture_output=True)
     test.addCleanup(lambda: subprocess.run(["git", "worktree", "remove", "--force", str(dest)], cwd=str(KIT), env=env(home), capture_output=True))

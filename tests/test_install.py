@@ -1,5 +1,6 @@
 """2. A fresh install: exactly the payload arrives, nothing else; manifest matches; links; idempotent; --copy; collisions."""
-import json, sys, unittest
+import json, shutil, sys, unittest
+from pathlib import Path
 from helpers import KIT, assert_healthy, install, project_cmd, run, temp_home
 
 sys.path.insert(0, str(KIT / ".aix" / "scripts"))
@@ -77,6 +78,31 @@ class InstallOptions(unittest.TestCase):
         r = run(["install", "--into", "--copy"], cwd=KIT, home=self.home, check=False)
         self.assertNotEqual(r.returncode, 0)
 
+
+
+class CopiedSkillFolders(unittest.TestCase):
+    """Where no link can be made a skill folder is a copy; a later install brings it up to date in place (on Windows,
+    deleting a folder and creating it again at once fails while another program holds one of its files)."""
+    def setUp(self):
+        import sys, tempfile
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import linkfs
+        self.linkfs = linkfs
+        self.root = Path(tempfile.mkdtemp(prefix="aix-test-")); self.addCleanup(shutil.rmtree, self.root, True)
+        self.src = self.root / "src"; (self.src / "sub").mkdir(parents=True)
+        (self.src / "SKILL.md").write_text("one", encoding="utf-8"); (self.src / "sub" / "b.md").write_text("two", encoding="utf-8")
+
+    def test_only_what_differs_is_written_and_the_folder_is_kept(self):
+        dst = self.root / "dst"
+        self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=True), "copied")
+        folder, kept = dst.stat().st_ino, (dst / "sub" / "b.md").stat().st_mtime_ns
+        (dst / "extra.md").write_text("x", encoding="utf-8"); (dst / "SKILL.md").write_text("old", encoding="utf-8")
+        (self.src / "new").mkdir(); (self.src / "new" / "c.md").write_text("three", encoding="utf-8")
+        self.assertEqual(self.linkfs.link_or_copy(self.src, dst, copy=True), "copied")
+        self.assertEqual(sorted(p.relative_to(dst).as_posix() for p in dst.rglob("*")), ["SKILL.md", "new", "new/c.md", "sub", "sub/b.md"])
+        self.assertEqual((dst / "SKILL.md").read_text(encoding="utf-8"), "one")
+        self.assertEqual(dst.stat().st_ino, folder, "the folder itself is never deleted")
+        self.assertEqual((dst / "sub" / "b.md").stat().st_mtime_ns, kept, "an unchanged file is not written again")
 
 if __name__ == "__main__":
     unittest.main()

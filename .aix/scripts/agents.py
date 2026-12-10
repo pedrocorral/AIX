@@ -3,6 +3,7 @@
 selected. `agents: [claude, copilot]` in .aix/config.yaml; no line means all of them. `aix agents` sets the line;
 install, upgrade, doctor and the skills commands read it here."""
 import re, shutil
+import fsops
 from pathlib import Path
 from guard import checked, has_keys
 from typing import Annotated
@@ -107,7 +108,7 @@ def _remove_links(project: Path, a: dict, removed: list, keep: list):
     known = _indexed(project) if (project / ".aix" / "index.json").exists() else set()
     for p in d.iterdir():
         if p.is_symlink():
-            p.unlink(); removed.append(p.relative_to(project).as_posix())
+            fsops.remove_link(p); removed.append(p.relative_to(project).as_posix())
         elif p.is_dir() and (p / "SKILL.md").exists() and p.name in known:
             shutil.rmtree(p); removed.append(p.relative_to(project).as_posix())
     _rmdir_empty(d, project)

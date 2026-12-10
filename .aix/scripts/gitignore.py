@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agents
+from answer import ask
 
 MARK = "# AIX: generated per machine by `aix install` (kit copy, agent links, rendered files)"
 REPORTS = []   # nothing under docs/ is ever proposed (decision 2026-09-23): the generated reports there are the project's to commit or not
@@ -61,7 +62,7 @@ def ask_and_apply(project: Path, yes: bool = False, label: str = "aix") -> bool:
         if not (sys.stdin.isatty() and not os.environ.get("CI")):
             print(f"  (no terminal to ask: add them by hand, or rerun `{label}` in a terminal)")
             return False
-        if input("  add them to .gitignore? [y/N] ").strip().lower() not in ("y", "yes"):
+        if ask("  add them to .gitignore? [y/N] ").lower() not in ("y", "yes"):
             print("  .gitignore left as it is")
             return False
     apply(project, todo)

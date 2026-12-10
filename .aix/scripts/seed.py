@@ -5,6 +5,7 @@ import shutil, sys
 from pathlib import Path
 
 import payload
+from answer import ask
 
 KIT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -28,7 +29,9 @@ def ask_collision(item: str, is_dir: bool, remembered: dict) -> str:
         sys.exit(f"'{item}' already exists and no terminal to ask; rerun with --replace-all, --skip-all or --merge-all")
     kind = "folder" if is_dir else "file"
     while True:
-        ans = input(f"  {item} ({kind}) exists. {CHOICES}: ").strip()
+        ans = ask(f"  {item} ({kind}) exists. {CHOICES}: ", None)
+        if ans is None:
+            sys.exit(f"'{item}' already exists and nothing answered; rerun with --replace-all, --skip-all or --merge-all")
         table = {"r": "replace", "s": "skip", "m": "merge", "a": "abort"}
         if ans in ("R", "S", "M"):
             remembered["all"] = table[ans.lower()]
