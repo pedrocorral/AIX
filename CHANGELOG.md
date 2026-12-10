@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.23.33 — 2026-12-10
+
+- Tests: `tests/test_runtime.py` covers `runtime.working_python()` on its own. A `python3` on PATH that prints nothing (the Windows Store shortcut) or cannot start is passed over for `python`; a working `python3` comes first; with none that runs, the answer is none. Until now the 2.23.31 fix was used by the policy test but not checked. Three of the four tests fail when `working_python` stops at the first `python3` found.
+
 ## 2.23.32 — 2026-12-10
 
 - Windows self-test of 2.23.31: 457 tests, 1 failed (30 fewer than 2.23.30). The link and Python fixes held. The one failure was in a test, not in `aix`. The test of a link that leads nowhere made a real link, and that Windows user may not make links (40 tests skipped for the same reason). The first try was refused and `aix` copied the folder at once, which is right; the test expected two tries.

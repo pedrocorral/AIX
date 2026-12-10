@@ -20,6 +20,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_migration.py` | a 1.x layout migrates on upgrade |
 | `test_agents.py` | agent selection, deselection, backups, `--agents`, upgrade, checklist, every agent alone after install, replace-all and upgrade |
 | `test_gitignore.py` | the .gitignore lines and the `-bak` backups |
+| `test_runtime.py` | the first Python on PATH that runs; the Windows Store shortcut passed over |
 | `test_selfinstall.py` | link, shell profiles, idempotence, dry run, refusal, `aix version`, the Windows wrapper in ASCII, the Windows user PATH value |
 | `test_selfcommands.py` | `self-update` units and command, `self-test`, `install.sh`, doctor leftovers, one kit address, the origin note |
 | `test_single_sources.py` | one source per shared list (extensions, skipped folders, agents' files, front matter); shared walkers; YAML blocks and comments |
