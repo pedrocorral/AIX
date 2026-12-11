@@ -15,7 +15,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; a Windows path as a source |
 | `test_lessons.py` | the lessons: created empty and linked, never in the kit checkout, index and check (stale, fields, cap), `custom/` merged and `org/` overridden on upgrade, `--override-custom`, `--merge-org` |
 | `test_instructions.py` | enable/disable, rendered files, AGENTS.md blocks, profiles, `aix rules` |
-| `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
+| `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing; every command on one skill names `aix skills add` for a registry skill not added yet |
 | `test_checklist.py` | the terminal checklist on every system: keys (Windows and Linux/macOS), the screen, the plain-prompt fallback, no curses |
 | `test_code.py` | `aix code find` and the code tools, hidden folders, the checklist through a pty, clones the same on every run |
 | `test_migration.py` | a 1.x layout migrates on upgrade |

@@ -184,11 +184,6 @@ def mark_always(name: str, on: bool):
         f.write_text(set_always(t, names, intro), encoding="utf-8")
 
 
-def known_skill(name: str) -> bool:
-    _, sk = runtime_tools()
-    return name in sk.catalogue()
-
-
 # ---- commands ---------------------------------------------------------------------------------------------
 
 def cmd_registry(group=None, only=None):
@@ -261,14 +256,7 @@ def cmd_update(names, force: bool = False):
         install_one(name, {k: src[k] for k in ("repo", "path", "group", "class") if k in src}, force)
 
 
-def cmd_always(name: str, on: bool):
-    if not known_skill(name):
-        sys.exit(f"unknown skill {name}")
-    mark_always(name, on)
-    print(f"  {name}: {'always-on' if on else 'on-demand'}")
-
-
-USAGE = "usage: aix skills registry | add NAME... [--always|--on-demand] [--extra a,b] [--force] | remove NAME... | update [NAME...] [--force] | always NAME | on-demand NAME"
+USAGE = "usage: aix skills registry | add NAME... [--always|--on-demand] [--extra a,b] [--force] | remove NAME... | update [NAME...] [--force]"
 
 
 def main(args):
@@ -284,10 +272,8 @@ def main(args):
         "add": lambda: cmd_add(rest, always, on_demand, extra, force),
         "remove": lambda: cmd_remove(rest),
         "update": lambda: cmd_update(rest, force),
-        "always": lambda: cmd_always(rest[0], True),
-        "on-demand": lambda: cmd_always(rest[0], False),
     }
-    if sub not in actions or (sub in ("add", "remove", "always", "on-demand") and not rest):
+    if sub not in actions or (sub in ("add", "remove") and not rest):
         sys.exit(USAGE)
     actions[sub]()
     return sub != "registry"   # a change: aix.py re-applies the installation

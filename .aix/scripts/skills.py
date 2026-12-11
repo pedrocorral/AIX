@@ -22,20 +22,28 @@ def state_of(flat, always, off, cat=None):
 
 
 @checked
-def _registry_entries(registry: dict) -> dict:
-    return registry
-
-
 def available_from_registry(cat):
     """Registry skills not yet downloaded, so they show up in the list with state `available`."""
     import json
     reg = SKILLS / "extern" / "registry.json"
     if not reg.exists():
         return {}
-    entries = _registry_entries(json.loads(reg.read_text(encoding="utf-8")))
+    entries = json.loads(reg.read_text(encoding="utf-8"))
     return {n: {"category": "extern", "group": e.get("group", "specific"), "description": e["description"],
                 "available": "recommended" if e.get("recommended") else "available"}
             for n, e in entries.items() if not n.startswith("_") and n not in cat}
+
+
+def installed(flat: str, cat=None) -> dict:
+    """The catalogue entry of an installed skill. Otherwise the command stops and says why: a skill of the registry
+    not added yet names the command that adds it; any other name is unknown. Every command on one skill asks here."""
+    cat = catalogue() if cat is None else cat
+    if flat in cat:
+        return cat[flat]
+    if flat in available_from_registry(cat):
+        sys.exit(f"{flat} is a third-party skill that is not installed yet: `aix skills add {flat}` or `aix skills enable {flat}` downloads it "
+                 f"(`aix skills info {flat}` shows its source and evidence)")
+    sys.exit(f"unknown skill '{flat}' (see `aix skills list`)")
 
 
 def _skill_line(flat: str, info: dict, state: str, room: int) -> str:
@@ -84,7 +92,7 @@ def cmd_info(flat):
     if flat not in cat and flat in available_from_registry(cat):
         import extern
         return extern.cmd_registry(only=flat)
-    info = cat.get(flat) or sys.exit(f"unknown skill '{flat}' (see `aix skills list`)")
+    info = installed(flat, cat)
     import layers
     src = info["path"] / ".aix-source"
     shown = info["path"].relative_to(ROOT) if info["path"].is_relative_to(ROOT) else info["path"]
@@ -102,38 +110,67 @@ def cmd_info(flat):
 
 
 def cmd_show(flat):
-    info = catalogue().get(flat) or sys.exit(f"unknown skill '{flat}' (see `aix skills list`)")
+    info = installed(flat)
     print((info["path"] / "SKILL.md").read_text(encoding="utf-8"))
 
 
 def cmd_disable(flat):
-    cat = catalogue()
-    if flat not in cat:
-        sys.exit(f"unknown skill '{flat}'")
+    installed(flat)
     if flat in always_on():
         print(f"warning: AGENTS.md names {flat}; agents will look for it every session")
     set_disabled(disabled() | {flat}); unlink_everywhere(flat)
     print(f"disabled {flat} (unlinked from all runtimes, recorded in .aix/config.yaml)")
 
 
-def cmd_enable(flat):
+def _names_and_options(rest):
+    """(names, options) of a command line; --extra takes the value after it."""
+    names, opts, i = [], [], 0
+    while i < len(rest):
+        step = 2 if rest[i] == "--extra" else 1
+        (opts if rest[i].startswith("--") else names).extend(rest[i:i + step])
+        i += step
+    return names, opts
+
+
+def cmd_enable_all(rest):
+    """aix skills enable NAME... [add's options]: an installed skill is linked again; a skill of the registry not added
+    yet is added first (downloaded, scanned, linked), exactly as `aix skills add` does. A name that is neither stops
+    the command before anything changes."""
+    names, opts = _names_and_options(rest)
     cat = catalogue()
-    if flat not in cat:
-        sys.exit(f"unknown skill '{flat}'")
+    new = [n for n in names if n not in cat and n in available_from_registry(cat)]
+    for n in names:
+        if n not in new:
+            installed(n, cat)
+    if new:
+        print(f"not installed yet, added from the registry as `aix skills add` does: {', '.join(new)}")
+        _extern(None).main(["add", *new, *opts])
+    for n in names:
+        if n not in new:
+            cmd_enable(n)
+
+
+def cmd_enable(flat):
+    path = installed(flat)["path"]
     set_disabled(disabled() - {flat})
     import agents
     for t in agents.skill_dirs(ROOT):
-        linkfs.link_or_copy(cat[flat]["path"], ROOT / t / flat, copy=False)
+        linkfs.link_or_copy(path, ROOT / t / flat, copy=False)
     print(f"enabled {flat} (linked into all runtimes)")
 
 
+
+def cmd_always(flat, on: bool):
+    """aix skills always|on-demand NAME: whether AGENTS.md names an installed skill for every session."""
+    installed(flat)
+    _extern(None).mark_always(flat, on)
+    print(f"  {flat}: {'always-on' if on else 'on-demand'}")
 
 
 def cmd_use(flat, iid):
     """aix skills use CLASS ID | CLASS default: pick the implementation of a class, or return to layer precedence."""
     cat = catalogue()
-    if flat not in cat:
-        sys.exit(f"unknown skill '{flat}' (aix skills list)")
+    installed(flat, cat)
     ids = {cat[flat].get("id") or flat: cat[flat]["layer"]} | {i: l for l, _, i in cat[flat].get("shadowed", [])}
     if iid == "default":
         set_use(flat, None)
@@ -200,9 +237,10 @@ def _print_security(findings: list):
     print(f"  findings to review {len(findings)}" + ("" if findings else "; the skills and instruction files are clean"))
 
 
-SKILLS_USAGE = "usage: aix skills [list|general|specific [category] | info NAME | show NAME | enable|disable NAME... | registry | add NAME [--always] [--force] | remove NAME | update [--force] | always|on-demand NAME | security [NAME...] [--gate]]"
-EXTERN_COMMANDS = ("add", "remove", "update", "always", "on-demand")
-NEEDS_NAME = ("show", "info", "disable", "enable")
+SKILLS_USAGE = "usage: aix skills [list|general|specific [category] | info NAME | show NAME | enable NAME... [add's options] | disable NAME... | registry | add NAME [--always] [--force] | remove NAME | update [--force] | always|on-demand NAME | security [NAME...] [--gate]]"
+EXTERN_COMMANDS = ("add", "remove", "update")
+NEEDS_NAME = ("show", "info", "disable", "enable", "always", "on-demand")
+CHANGES = ("use", "enable", "disable", "always", "on-demand", *EXTERN_COMMANDS)   # aix.py re-applies the installation
 
 
 def _valid(sub: str, rest: list) -> bool:
@@ -219,7 +257,9 @@ def _actions(args, rest: list) -> dict:
         "info": lambda: cmd_info(rest[0]),
         "use": lambda: cmd_use(rest[0], rest[1]),
         "disable": lambda: [cmd_disable(f) for f in rest],
-        "enable": lambda: [cmd_enable(f) for f in rest],
+        "enable": lambda: cmd_enable_all(rest),
+        "always": lambda: [cmd_always(f, True) for f in rest],
+        "on-demand": lambda: [cmd_always(f, False) for f in rest],
         "registry": lambda: _extern(args).cmd_registry(split_filters(rest)[0]),
         "security": lambda: cmd_security(rest),
         **{name: (lambda: _extern(args).main(args)) for name in EXTERN_COMMANDS},
@@ -236,7 +276,7 @@ def main(args):
     if sub not in actions or not _valid(sub, rest):
         sys.exit(SKILLS_USAGE)
     actions[sub]()
-    return sub in ("use", "enable", "disable") or sub in EXTERN_COMMANDS   # a change: aix.py re-applies the installation
+    return sub in CHANGES
 
 
 if __name__ == "__main__":

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.35 — 2026-12-11
+
+- `aix skills enable ponytail` said only "unknown skill". `ponytail` is a third-party skill of the registry: `aix skills add ponytail` downloads it, scans it and links it; `enable` turns back on a skill that is installed and was disabled. Reported from a real install.
+- The fix: every command on one skill (`info`, `show`, `disable`, `use`, `always`, `on-demand`) asks one function, `skills.installed`. A skill of the registry not added yet stops with "not installed yet: `aix skills add NAME` or `aix skills enable NAME` downloads it"; any other name is unknown. The message was written five times in `skills.py` and once in `extern.py`, each a little different, and none of them looked at the registry.
+- `aix skills enable NAME` on a skill of the registry not downloaded yet adds it first, exactly as `aix skills add` does (download, scan, link; general skills always-on), with add's options (`--on-demand`, `--always`, `--extra`, `--force`). It downloads only what is not downloaded: a skill added before and disabled since is only linked again. A name that is neither installed nor in the registry stops the command before anything is downloaded.
+- Tests: `tests/test_skills.py` runs the other commands on `ponytail` before it is added and on a name that exists nowhere; it fails with 2.23.34's code. It checks offline that `enable` hands a registry skill to `add` with its options, never downloads one downloaded before, and stops on an unknown name before any download. `tests/test_registry.py` (network) enables `caveman` from the registry.
+
 ## 2.23.34 — 2026-12-11
 
 - Windows: the checklists (`aix install` choosing agents and code folders, `aix agents`, `aix code find`, `aix code isolations --review`) were plain y/N questions. They used Python's `curses`, which Python on Windows does not include, so they fell back to the prompts. Reported from a real Windows install.

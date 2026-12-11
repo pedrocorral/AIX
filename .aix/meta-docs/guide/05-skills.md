@@ -19,7 +19,7 @@ folder the agents see and the name you type to invoke it.
 | `on-demand` | Installed; the agent loads it when the task matches its description, or when you invoke it |
 | `(*) always` | Named in `AGENTS.md`: applied in every session (`aix skills always NAME`, `on-demand NAME` reverts) |
 | `manual` | Installed, only when you invoke it by name (the skill says `disable-model-invocation: true`) |
-| `disabled` | Unlinked from every agent (`aix skills disable NAME`, `enable NAME` restores) |
+| `disabled` | Unlinked from every agent (`aix skills disable NAME`, `enable NAME` restores; on a registry skill not downloaded yet, `enable` adds it as `add` does) |
 | `recommended`, `available` | In the registry, not downloaded (`aix skills add NAME`) |
 
 ## Several implementations of one class

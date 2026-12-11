@@ -31,6 +31,11 @@ class RegistryDownloads(unittest.TestCase):
         self.assertNotRegex(config(self.project), r"(?m)^use:")
         assert_healthy(self, self.project, self.home)
 
+    def test_enable_adds_a_skill_not_installed_yet(self):
+        project_cmd(self.project, self.home, "skills", "enable", "caveman", "--on-demand")
+        self.assertTrue((self.project / ".claude" / "skills" / "caveman").exists())
+        project_cmd(self.project, self.home, "skills", "remove", "caveman")
+
     def test_bare_entry_keeps_its_name(self):
         project_cmd(self.project, self.home, "skills", "add", "caveman", "--on-demand")
         self.assertTrue((self.project / ".claude" / "skills" / "caveman").exists())
