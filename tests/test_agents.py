@@ -1,7 +1,7 @@
 """11. aix agents: the fixed list, names and aliases, only the selected agents' folders and pointer files, deselection
 removes AIX files and keeps a person's, --agents at install, upgrade keeps the line, the checklist through a pty, every agent alone after install, replace-all and upgrade."""
-import os, unittest
-from helpers import Terminal, assert_healthy, config, install, previous_kit, project_cmd, temp_home, upgrade
+import unittest
+from helpers import Terminal, assert_healthy, config, install, previous_kit, project_cmd, temp_home, needs_terminal, upgrade
 
 FILES = {"claude": [".claude/skills/core-sdd-workflow", "CLAUDE.md"], "copilot": [".github/skills/core-sdd-workflow", ".github/copilot-instructions.md"],
          "cursor": [".cursor/skills/core-sdd-workflow", ".cursor/rules/aix.mdc"], "gemini": [".agents/skills/core-sdd-workflow", "GEMINI.md"],
@@ -134,7 +134,7 @@ class AgentsAtInstallAndUpgrade(unittest.TestCase):
         self.assertTrue((project / "CLAUDE.md").exists())
         assert_healthy(self, project, self.home)
 
-    @unittest.skipIf(os.name == "nt", "curses checklist: Linux/macOS only")
+    @needs_terminal
     def test_checklist_through_a_pseudo_terminal(self):
         """Select all (a), untick the first row (claude), apply: agents = everything but claude."""
         project = self.home / "app"

@@ -39,6 +39,7 @@ skipped when git or a tag is missing).
 | `test_layers.py` | `.aix/org/` and `.aix/custom/`: fork install, a fork edit reaching the project, `--from`, `--from-org`, `--from-custom`; a Windows path recorded as a source |
 | `test_instructions.py` | enable/disable, rendered Copilot and Cursor files, AGENTS.md blocks, profiles, `aix rules` |
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing |
+| `test_checklist.py` | the terminal checklist on every system: move, toggle, all/none, apply, cancel; the screen as drawn (one line per row, the cursor row reversed, colours, the count); Windows arrows through msvcrt, Ctrl+C; Linux/macOS arrows and Escape; plain prompts where no terminal can be set up; no script imports curses |
 | `test_code.py` | `aix code find` (list, yes, the checklist through a pseudo-terminal), every code tool, hidden folders, the clone report the same under another hash seed |
 | `test_depedges.py` | the module graph's edges per language: JS comments, dynamic imports, workspaces, `.js` -> `.ts`; Rust use trees, inline modules, `#[cfg(test)]`, workspace crates, re-exports, globs, ownership; Java shadowing, Javadoc imports, qualified names; Python dynamic imports; the nested YAML reader |
 | `test_codetests.py` | `aix code tests`: a module's own tests, inline Rust tests, a test that imports nothing, the gate, reach through a cycle, the priority order, calls out of a loop counted once, a method's complexity in any language, the name credit from an anonymous callback, `--affected` |

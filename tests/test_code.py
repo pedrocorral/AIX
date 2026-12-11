@@ -1,7 +1,7 @@
 """7. The code tools: `aix code find` (list, yes, the checklist through a pseudo-terminal), every tool on a project whose
 code is outside the conventional folders, hidden and dependency folders ignored."""
-import os, unittest
-from helpers import KIT, config, fixture, install, project_cmd, run, temp_home
+import unittest
+from helpers import KIT, config, needs_terminal, fixture, install, project_cmd, run, temp_home
 
 TOOLS = (["code", "graph"], ["code", "complexity"], ["code", "dead"], ["code", "clones"], ["code", "style"], ["code", "stats"],
          ["code", "security"], ["code", "vulnerabilities"])
@@ -68,7 +68,7 @@ class MultiProjectFolder(unittest.TestCase):
         self.assertRegex(out, r"alpha\s+1 python\s+python project\s+new")
         self.assertNotIn("node_modules", out)
 
-    @unittest.skipIf(os.name == "nt", "curses checklist: Linux/macOS only")
+    @needs_terminal
     def test_checklist_through_a_pseudo_terminal(self):
         """Move to the second row (beta), untick it, apply: code_roots = [alpha, gamma]."""
         from helpers import Terminal

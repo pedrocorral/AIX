@@ -201,16 +201,15 @@ def report(project: Path, rs):
 
 def _chosen(project: Path, rs, names, title: str, yes: bool):
     """The agents asked for: named, ticked in a terminal, or None (nothing to change; why is printed)."""
-    import sys, os as _os
     if names:
         return list(AGENTS) if names == ["all"] else [canonical(n) for n in names]
-    if not (sys.stdin.isatty() and not _os.environ.get("CI") and not yes):
+    import checklist
+    if yes or not checklist.interactive():
         report(project, rs)
         why = "--yes: the agents stay as they are" if yes else "no terminal to ask: all agents are equipped"
         print(f"  ({why}; `aix agents NAME...` or `aix install --agents a,b` chooses)")
         return None
-    import codefind
-    chosen = codefind.checklist(rs, f"{title} — which agents does this project equip? ({project})", describe, "agents: in .aix/config.yaml")
+    chosen = checklist.checklist(rs, f"{title} — which agents does this project equip? ({project})", describe, "agents: in .aix/config.yaml")
     if not chosen:
         print("aix agents: cancelled, config unchanged" if chosen is None else "aix agents: nothing selected; keeping the current choice")
         return None

@@ -2,16 +2,16 @@
 """aix code find — find the folders that hold code and set `paths.code_roots` in .aix/config.yaml.
 
 Candidates: every top-level folder of the project with source files below it (hidden, docs/, .aix/, dependency and
-build folders skipped), plus the project root itself when source files sit directly in it. A checklist (curses TUI;
-plain y/N prompts where curses is missing) lets you keep or drop each; Enter writes the list. Configured roots that
+build folders skipped), plus the project root itself when source files sit directly in it. A checklist (checklist.py;
+plain y/N prompts without a terminal) lets you keep or drop each; Enter writes the list. Configured roots that
 do not exist on disk are shown and dropped. `--list` prints and changes nothing; `--yes` accepts every suggestion.
 `aix install` runs the same step at the end of a fresh install (interactive terminals only)."""
-import os, re, sys
+import re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codefiles import STYLE_EXT as EXT, SKIP, ROOT   # every language any tool reads, C# included
-from answer import ask
+from checklist import checklist, interactive
 from guard import checked
 
 MARKERS = {"pyproject.toml": "python project", "setup.py": "python project", "package.json": "node package", "Cargo.toml": "rust crate",
@@ -82,102 +82,6 @@ def describe(r):
     return langs, r["marker"], r["status"]
 
 
-def checklist(rows, title, describe_row=None, footer="paths.code_roots in .aix/config.yaml"):
-    """Toggle rows; return the selected names, or None when cancelled. curses when available, prompts otherwise.
-    describe_row(row) -> three column strings; shared with `aix agents`."""
-    describe_row = describe_row or describe
-    try:
-        import curses
-    except ImportError:
-        return prompt_list(rows, describe_row)
-    try:
-        return curses.wrapper(lambda scr: tui(scr, rows, title, describe_row, footer))
-    except Exception:
-        return prompt_list(rows, describe_row)
-
-
-def prompt_list(rows, describe_row):
-    out = []
-    for r in rows:
-        a, b, status = describe_row(r)
-        ans = ask(f"  {r['name']:24s} {a:22s} {b:15s} {status:22s} keep? [{'Y/n' if r['on'] else 'y/N'}] ").lower()
-        if ans in ("y", "yes") or (not ans and r["on"]):
-            out.append(r["name"])
-    return out
-
-
-def _row_colour(curses, status: str) -> int:
-    if status in ("new", "detected"):
-        return curses.color_pair(1)
-    if "not found" in status or status == "not selected":
-        return curses.color_pair(3)
-    return curses.color_pair(2) if "no code" in status else 0
-
-
-class _Screen:
-    """The checklist's screen: rows, how to describe one, the title and footer, the cursor and the scroll offset."""
-    def __init__(self, rows, title, describe_row, footer):
-        self.rows, self.title, self.describe_row, self.footer = rows, title, describe_row, footer
-        self.cur, self.top = 0, 0
-
-    def scroll(self, body: int):
-        if self.cur < self.top:
-            self.top = self.cur
-        elif self.cur >= self.top + body:
-            self.top = self.cur - body + 1
-
-    def line(self, r) -> str:
-        a, b, status = self.describe_row(r)
-        return f"  {'[x]' if r['on'] else '[ ]'} {r['name']:<26.26s} {a:<24.24s} {b:<15.15s} {status}"
-
-
-def _draw(scr, curses, s: "_Screen"):
-    scr.erase()
-    h, w = scr.getmaxyx()
-    scr.addnstr(0, 0, f" {s.title}", w - 1, curses.A_BOLD)
-    scr.addnstr(1, 0, "  space toggle · a all · n none · ↑↓/jk move · Enter apply · q cancel", w - 1, curses.color_pair(4))
-    s.scroll(h - 4)
-    for i, r in enumerate(s.rows[s.top:s.top + h - 4]):
-        status = s.describe_row(r)[2]
-        attr = curses.A_REVERSE if s.top + i == s.cur else 0
-        scr.addnstr(3 + i, 0, s.line(r).ljust(w - 1), w - 1, attr | _row_colour(curses, status))
-    on = sum(1 for r in s.rows if r["on"])
-    scr.addnstr(h - 1, 0, f"  {on} of {len(s.rows)} selected -> {s.footer}", w - 1, curses.A_DIM)
-    scr.refresh()
-
-
-def _handle_key(curses, k: int, rows, cur: int):
-    """(new cursor, result): result is None while browsing, a list on Enter, False on cancel."""
-    if k in (curses.KEY_UP, ord("k")):
-        return max(0, cur - 1), None
-    if k in (curses.KEY_DOWN, ord("j")):
-        return min(len(rows) - 1, cur + 1), None
-    if k == ord(" "):
-        rows[cur]["on"] = not rows[cur]["on"]
-    elif k in (ord("a"), ord("n")):
-        for r in rows:
-            r["on"] = k == ord("a")
-    elif k in (10, 13, curses.KEY_ENTER):
-        return cur, [r["name"] for r in rows if r["on"]]
-    elif k in (27, ord("q")):
-        return cur, False
-    return cur, None
-
-
-def tui(scr, rows, title, describe_row, footer):
-    import curses
-    curses.curs_set(0)
-    curses.use_default_colors()
-    for n, colour in ((1, curses.COLOR_GREEN), (2, curses.COLOR_YELLOW), (3, curses.COLOR_RED), (4, curses.COLOR_CYAN)):
-        curses.init_pair(n, colour, -1)
-    s = _Screen(rows, title, describe_row, footer)
-    while True:
-        _draw(scr, curses, s)
-        s.cur, result = _handle_key(curses, scr.getch(), rows, s.cur)
-        if result is not None:
-            return result or None
-
-
 def report(project: Path, rows):
     print(f"Code folders in {project}\n")
     print(f"  {'FOLDER':26s} {'FILES':24s} {'MARKER':15s} STATUS")
@@ -187,13 +91,9 @@ def report(project: Path, rows):
     print(f"\n  configured: {current_roots(project) or '-'}")
 
 
-def _interactive() -> bool:
-    return sys.stdin.isatty() and not os.environ.get("CI")
-
-
 def _report_only(project: Path, rows: list, list_only: bool, yes: bool) -> bool:
     """Print the report instead of asking; True when that is all this run can do."""
-    if not list_only and (yes or _interactive()):
+    if not list_only and (yes or interactive()):
         return False
     report(project, rows)
     if not list_only:
@@ -209,7 +109,8 @@ def run(project: Path, yes: bool = False, list_only: bool = False, title: str = 
         return False
     if _report_only(project, rows, list_only, yes):
         return False
-    chosen = [r["name"] for r in rows if r["on"]] if yes else checklist(rows, f"{title} — folders with code in {project}")
+    chosen = [r["name"] for r in rows if r["on"]] if yes else checklist(rows, f"{title} — folders with code in {project}", describe,
+                                                                                  "paths.code_roots in .aix/config.yaml")
     if chosen is None:
         print("aix code find: cancelled, config unchanged"); return False
     before = current_roots(project)

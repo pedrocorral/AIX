@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.34 — 2026-12-11
+
+- Windows: the checklists (`aix install` choosing agents and code folders, `aix agents`, `aix code find`, `aix code isolations --review`) were plain y/N questions. They used Python's `curses`, which Python on Windows does not include, so they fell back to the prompts. Reported from a real Windows install.
+- The fix: one checklist for every system, in `.aix/scripts/checklist.py`. It draws with terminal escape codes on the alternate screen, so the shell's screen comes back untouched. It reads keys through the terminal on Linux and macOS, and through `msvcrt` on Windows, where it switches the console's escape codes on (Windows 10 and later) and back off. Same keys everywhere: space, a, n, ↑↓ or j/k, Enter, q or Escape. Plain prompts stay where there is no terminal or the console takes no escape codes. `curses` is no longer used.
+- One check for "is there a terminal to ask" (`checklist.interactive`), used by `aix code find`, `aix agents` and `aix code isolations --review`; `aix agents` had its own copy.
+- Tests: `tests/test_checklist.py` runs on every system, Windows included: moving, toggling, all and none, apply, cancel; the screen as drawn; the Windows arrow keys and Ctrl+C; the Linux/macOS arrow keys and Escape; the plain prompts; no script imports `curses`. The two pseudo-terminal tests now draw through the new checklist. They stay Linux/macOS only, because a pseudo-terminal is.
+
 ## 2.23.33 — 2026-12-10
 
 - Tests: `tests/test_runtime.py` covers `runtime.working_python()` on its own. A `python3` on PATH that prints nothing (the Windows Store shortcut) or cannot start is passed over for `python`; a working `python3` comes first; with none that runs, the answer is none. Until now the 2.23.31 fix was used by the policy test but not checked. Three of the four tests fail when `working_python` stops at the first `python3` found.

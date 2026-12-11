@@ -205,15 +205,15 @@ def _new_suggestions(d, files: list, edges: set) -> dict:
 
 def review(o: _Options):
     """Accept or reject each proposed frontier in a terminal; without one, print them and change nothing."""
-    import codefind, isoedit, isoreview
+    import checklist, isoedit, isoreview
     d = _load_or_exit()
     files, edges = _graph(o.paths)
     rows = isoreview.rows(d, edges)
     if not rows:
         return print("no proposed frontier: nothing to review")
-    if not codefind._interactive():
+    if not checklist.interactive():
         return isoreview.print_pending(rows)
-    chosen = codefind.checklist(rows, "Frontiers: checked = accepted, unchecked = rejected", isoreview.describe, footer=isodecl.DECL)
+    chosen = checklist.checklist(rows, "Frontiers: checked = accepted, unchecked = rejected", isoreview.describe, footer=isodecl.DECL)
     changes = isoreview.decisions(rows, chosen)
     if not changes:
         return print("cancelled: every frontier stays proposed")
