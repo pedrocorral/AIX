@@ -56,6 +56,20 @@ class UpgradeFromPreviousRelease(unittest.TestCase):
         self.assertIn("LOCAL EDIT", plan)
 
 
+class UpgradeWithoutQuestions(unittest.TestCase):
+    def test_applies_without_yes_and_without_a_terminal(self):
+        """No warning and no confirmation: the plan is printed and applied; --yes only answers the other questions."""
+        home = temp_home(self)
+        project = home / "app"
+        install(home, project)
+        edited = project / ".aix" / "scripts" / "doctor.py"
+        edited.write_text(edited.read_text(encoding="utf-8") + "\n# local edit\n", encoding="utf-8")
+        r = run(["upgrade"], cwd=project, home=home)
+        self.assertIn("done", r.stdout)
+        self.assertNotIn("experimental", r.stdout.lower())
+        self.assertNotIn("# local edit", edited.read_text(encoding="utf-8"))
+
+
 class UpgradeRefusals(unittest.TestCase):
     def test_a_project_cannot_upgrade_itself(self):
         home = temp_home(self)

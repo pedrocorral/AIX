@@ -1,6 +1,6 @@
 # AIX manifest. Tools and scripts read this; agents rarely need to.
 name: aix
-version: 2.23.35
+version: 2.23.36
 kit_repo: https://github.com/pedrocorral/AIX.git   # where the kit comes from: install.sh and install.ps1 clone it, `aix self-update` says when the clone pulls from elsewhere. An organisation's fork: its own address here and on the KIT_REPO line of both installers (a test checks the three agree)
 spec: https://agentskills.io   # skills follow the Agent Skills open format (SKILL.md + YAML front-matter)
 entrypoint: AGENTS.md

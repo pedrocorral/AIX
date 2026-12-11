@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.23.36 — 2026-12-11
+
+- `aix upgrade` is no longer marked experimental and asks no confirmation: it prints the plan, one line per file, and applies it. Git stays the backup. `--yes` now answers only the other questions: adding the missing `.gitignore` lines, and the migration of a 1.x project to the `.aix/` layout. Without a terminal, an upgrade no longer stops with "no terminal to confirm".
+- Help (`aix help upgrade`, `aix about`) updated.
+- Tests: `tests/test_upgrade.py` runs `aix upgrade` without `--yes` and without a terminal; the kit files are applied. It fails with 2.23.35's code.
+
 ## 2.23.35 — 2026-12-11
 
 - `aix skills enable ponytail` said only "unknown skill". `ponytail` is a third-party skill of the registry: `aix skills add ponytail` downloads it, scans it and links it; `enable` turns back on a skill that is installed and was disabled. Reported from a real install.

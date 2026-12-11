@@ -325,10 +325,6 @@ def _relink(project: Path, failed: str):
 
 def _apply_plan(project: Path, rows, yes: bool):
     import manifest, gitignore
-    print("\n  WARNING: `aix upgrade` is an experimental feature. Kit-owned files listed above are overwritten;\n"
-          "  your git history is the backup. Review the plan before answering.")
-    if not yes and not confirm("  Are you sure you want to use this? [y/N] "):
-        sys.exit("aborted")
     apply(project, rows)
     migrate_doc_ids(project)
     manifest.write_manifest(project)

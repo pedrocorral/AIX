@@ -151,7 +151,7 @@ one holding .aix/config.yaml). Commands are grouped by what they act on; `aix he
                             update a project created with `--into` to the kit version of the checkout whose `aix`
                             you run. Kit-owned paths overwritten, AGENTS.md / GEMINI.md / .aix/config.yaml merged
                             (always-on skills, project notes, disabled skills kept), project docs and code never
-                            touched. Shows the full plan, warns (experimental), asks; git is the backup.
+                            touched. Shows the full plan and applies it; git is the backup.
   aix doctor                installation health: every skill linked in every runtime, no dangling links, pointer
                             files present, always-on sections consistent, extern skills updatable, STATE.md
                             consistent, Python and PATH. Prints a fix per problem.
