@@ -1,5 +1,6 @@
 """6. Skills: listing, info, use/default between implementations of one class, disable/enable, unknown names."""
-import unittest
+import io, os, stat, tarfile, unittest
+from pathlib import Path
 from helpers import KIT, assert_healthy, config, install, project_cmd, temp_home
 
 ACME = KIT / "examples" / "acme"
@@ -113,6 +114,45 @@ class EnableAddsFromTheRegistry(unittest.TestCase):
         with _quiet(), self.assertRaises(SystemExit):
             self.skills.cmd_enable_all(["ponytail", "nope"])
         self.extern.main.assert_not_called()
+
+
+@unittest.skipIf(os.name == "nt", "Windows files have no executable bit")
+class ADownloadedSkillKeepsItsExecutableFiles(unittest.TestCase):
+    """A registry skill arrives as a GitHub archive: a script stored executable there is executable in the project,
+    every other file is not."""
+    def setUp(self):
+        import sys, tempfile
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import extern
+        self.extern = extern
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.dest = Path(tmp.name) / "ponytail"
+
+    @staticmethod
+    def _archive(files: dict):
+        """An archive as GitHub serves one: top folder, then the repository's files, each with its mode."""
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w:gz") as tar:
+            for rel, mode in files.items():
+                info = tarfile.TarInfo(f"repo-main/{rel}"); info.mode = mode; info.size = 3
+                tar.addfile(info, io.BytesIO(b"#!\n"))
+        data.seek(0)
+        return tarfile.open(fileobj=data, mode="r:gz")
+
+    def test_the_executable_bit_comes_from_the_archive(self):
+        tar = self._archive({"skills/ponytail/SKILL.md": 0o644, "skills/ponytail/scripts/run.sh": 0o755,
+                             "skills/other/scripts/run.sh": 0o755})
+        self.extern.extract_subdir(tar, "repo-main", "skills/ponytail", self.dest)
+        self.assertTrue(os.access(self.dest / "scripts" / "run.sh", os.X_OK), "the script lost its executable bit")
+        self.assertFalse(os.access(self.dest / "SKILL.md", os.X_OK), "a plain file became executable")
+
+    def test_nothing_else_of_the_mode_is_taken(self):
+        tar = self._archive({"skills/ponytail/SKILL.md": 0o600, "skills/ponytail/scripts/run.sh": 0o4777})
+        self.extern.extract_subdir(tar, "repo-main", "skills/ponytail", self.dest)
+        plain = stat.S_IMODE((self.dest / "SKILL.md").stat().st_mode)
+        mode = stat.S_IMODE((self.dest / "scripts" / "run.sh").stat().st_mode)
+        self.assertEqual(mode & ~0o111, plain, f"more than the executable bit came from the archive: {oct(mode)}")
+        self.assertTrue(mode & stat.S_IXUSR)
 
 
 def _quiet():

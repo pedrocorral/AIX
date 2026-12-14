@@ -69,6 +69,18 @@ def extract_subdir(tar, top: str, sub: str, dest: Path):
         out = dest / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(tar.extractfile(m).read())
+        if m.mode & 0o111:
+            _make_executable(out)
+
+
+def _make_executable(path: Path):
+    """The archive says the file is executable (a skill's script): whoever may read it may run it. Only that bit is
+    taken from the archive, never its owner, its other mode bits or its times."""
+    try:
+        mode = path.stat().st_mode
+        path.chmod(mode | (mode & 0o444) >> 2)
+    except OSError:
+        pass   # a filesystem without modes (some mounts): the download is still complete
 
 
 def fix_name(skill_md: Path, name: str):

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.23.37 — 2026-12-14
+
+- A third-party skill added from the registry (`aix skills add NAME`, `aix skills enable NAME`, `aix skills update NAME`) lost the executable bit of its files: a script the skill's repository stores as executable could not be run in the project. Reported by users. Git stores the bit and so does the archive GitHub serves; `aix` wrote each file's bytes and never looked at its mode.
+- The fix: a file the archive marks executable is made executable for whoever may read it. Only that bit is taken from the archive, never its owner, its other mode bits (set-user-id, write for others) or its times. A skill added before stays as it is until `aix skills update NAME` downloads it again.
+- The other copies already kept the bit: `aix upgrade`, the install and the links into the runtimes.
+- Tests: `tests/test_skills.py` unpacks an archive as GitHub serves one: the script is executable, the plain file is not, and a set-user-id, world-writable entry brings only its executable bit. Both fail with 2.23.36's code. Not run on Windows, where files have no executable bit.
+
 ## 2.23.36 — 2026-12-11
 
 - `aix upgrade` is no longer marked experimental and asks no confirmation: it prints the plan, one line per file, and applies it. Git stays the backup. `--yes` now answers only the other questions: adding the missing `.gitignore` lines, and the migration of a 1.x project to the `.aix/` layout. Without a terminal, an upgrade no longer stops with "no terminal to confirm".
