@@ -10,7 +10,7 @@ Two kinds of entry. Without `class`, the skill keeps its bare name (caveman, pon
 for. With `class` (e.g. "coach/grill-me"), the download is one more implementation of that kit class: its SKILL.md gets
 `name: <class flat>`, `class:` and `id: "@owner/name"`, `add` selects it (config `use:`) and the runtimes see it as the
 class folder (coach-grill-me); `aix skills use CLASS default` goes back to the kit's; `remove` drops the selection."""
-import io, json, re, shutil, sys, tarfile, tempfile, urllib.request
+import atexit, io, json, re, shutil, sys, tarfile, tempfile, urllib.request
 from datetime import date
 from pathlib import Path
 from guard import checked
@@ -236,6 +236,14 @@ def cmd_add(names, always: bool, on_demand: bool, extra, force: bool = False):
         _install_extras(name, entry, extra)
         if always or (entry.get("group") == "general" and not on_demand):
             _make_always(name, entry, styles_on)
+        if entry.get("after_add"):
+            _say_last(f"\n{name}: {entry['after_add']}")
+
+
+def _say_last(text: str):
+    """Printed when the command ends, after the long list of links the installation prints once `add` returns:
+    what the person must still do themselves is the last thing on the screen."""
+    atexit.register(print, text)
 
 
 def cmd_remove(names):

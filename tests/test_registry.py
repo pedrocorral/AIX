@@ -45,8 +45,11 @@ class RegistryDownloads(unittest.TestCase):
 
     def test_a_skill_with_a_launcher_can_run_it(self):
         """impeccable: a large skill with a launcher its repository stores executable. It passes the scan without --force,
-        is on demand (a specific skill), and the launcher is executable in the project and through a runtime's link."""
-        project_cmd(self.project, self.home, "skills", "add", "impeccable")
+        is on demand (a specific skill), and the launcher is executable in the project and through a runtime's link.
+        `add` ends with what it left to the person: the automatic check, which changes the agents' settings."""
+        added = project_cmd(self.project, self.home, "skills", "add", "impeccable").stdout
+        self.assertIn("impeccable: its automatic check after each edit is off", added)
+        self.assertRegex(added, r"found setup issues\": it means this\.\s*\Z", "what is left to the person is the last thing printed")
         self.assertIn("state:       on-demand", project_cmd(self.project, self.home, "skills", "info", "impeccable").stdout)
         if os.name != "nt":   # Windows files have no executable bit
             for folder in (".aix/skills/extern", ".claude/skills"):

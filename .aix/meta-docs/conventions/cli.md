@@ -82,7 +82,7 @@ conflict; the CLI warns. Skills named in `AGENTS.md` by the session protocol (`c
 
 ## Third-party skills
 `.aix/skills/extern/registry.json` maps a name to a GitHub repo, sub-path, group, licence, optional **class** and an **evidence** line
-(who measured what, with caveats). Only entries with published measurements or wide, sustained adoption belong
+(who measured what, with caveats). An entry may carry `after_add`: what the person must still do themselves, printed last by `aix skills add` (impeccable: turning on its automatic check, which changes the agents' settings). Only entries with published measurements or wide, sustained adoption belong
 there. `aix skills add NAME` downloads the repo tarball over HTTPS (no git), copies the sub-folder to
 `.aix/skills/extern/NAME/`, rewrites the front-matter `name` to match, records provenance in `.aix-source`, links it
 into every runtime. Extern skills keep their bare name (`caveman`, not `extern-caveman`) so slash commands match

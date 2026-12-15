@@ -155,6 +155,34 @@ class ADownloadedSkillKeepsItsExecutableFiles(unittest.TestCase):
         self.assertTrue(mode & stat.S_IXUSR)
 
 
+class AddSaysLastWhatIsLeftToThePerson(unittest.TestCase):
+    """A registry entry with `after_add` (a step that changes the agents' settings is the person's to take): `add`
+    says it when the command ends, after everything the installation prints; an entry without it says nothing."""
+    def setUp(self):
+        import sys
+        from unittest import mock
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import extern
+        self.extern, self.said = extern, []
+        reg = {"withnote": {"kind": "method", "group": "specific", "after_add": "turn its check on yourself."},
+               "plain": {"kind": "method", "group": "specific"}}
+        for name, value in (("registry", lambda: reg), ("install_one", mock.Mock()), ("_say_last", self.said.append)):
+            patcher = mock.patch.object(extern, name, value)
+            patcher.start(); self.addCleanup(patcher.stop)
+
+    def test_the_note_of_the_entry_is_said(self):
+        self.extern.cmd_add(["plain", "withnote"], always=False, on_demand=False, extra=[])
+        self.assertEqual(self.said, ["\nwithnote: turn its check on yourself."])
+
+    def test_every_note_in_the_registry_is_text(self):
+        import json
+        reg = json.loads((KIT / ".aix" / "skills" / "extern" / "registry.json").read_text(encoding="utf-8"))
+        notes = {n: e["after_add"] for n, e in reg.items() if not n.startswith("_") and "after_add" in e}
+        self.assertIn("impeccable", notes)
+        for name, note in notes.items():
+            self.assertTrue(isinstance(note, str) and note.strip(), name)
+
+
 def _quiet():
     import contextlib, io
     return contextlib.redirect_stdout(io.StringIO())

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.23.40 — 2026-12-15
+
+- `aix skills add impeccable` now ends with a note: impeccable's automatic check after each edit is off, the skill works without it, and the one command that turns it on (`.claude/skills/impeccable/scripts/impeccable hooks on`) with the files that command writes. `aix skills add` copies a skill; it does not change the agents' settings, and impeccable's check is lines in those settings that start its program at every edit. That step is the person's to take.
+- How: a registry entry may carry `after_add`, text that `add` (and `enable`, when it adds) prints when the command ends, after the list of links the installation prints. Only impeccable has one.
+- The engine of impeccable was run, which 2.23.38 had not done (temporary project with its own home folder, Linux x64, telemetry and update checks off, 2026-12-15):
+  - The first start of the launcher downloaded `impeccable-linux-x64` (engine 0.1.51, 30 MB) from the repository's releases in 4 s; its SHA-256 is the one in the skill's list; the second start used the cached copy.
+  - `detect` on a page written with the usual faults: 17 findings (gradient text, nested cards, low contrast, 9px text, a skipped heading...), exit 2. On a plain, correct page: none, exit 0. `detect --json`: 17 entries.
+  - `context`, the command the skill starts with, ran through each of the five runtime folders. It wrote nothing in the project and one file in its own cache folder. Without the automatic check it prints `MANUAL_DETECTOR_REQUIRED` and, the first time, tells the agent to end its reply with "Impeccable found setup issues in your project": the note says what that means.
+  - `impeccable hooks on` wrote `.claude/settings.local.json`, `.codex/hooks.json`, `.cursor/hooks.json`, `.github/hooks/impeccable.json`, `.impeccable/config.json` and `.impeccable/config.local.json`; after it the check is reported wired for Claude Code, Codex, Cursor and Copilot, the message is gone and `aix doctor` is clean.
+  - Not run: the Windows launcher (`impeccable.cmd`) and macOS; the hook during a real agent session; the live browser mode; whether the offline switch stops every fetch (set, not observed).
+- Tests: `tests/test_skills.py` (offline) checks that `add` says the note of an entry that has one and nothing for one that has none; `tests/test_registry.py` (network) checks that a real `aix skills add impeccable` ends with it.
+
 ## 2.23.39 — 2026-12-15
 
 - A project with a profile lost the organisation's text. The `## Organisation` section of `AGENTS.md`, `GEMINI.md` and `.github/copilot-instructions.md` was the profile's `router:` text when the profile had one, and the organisation's text (`.aix/org/AGENTS.md`) only when it had none: one or the other, never both. A rule meant for every project reached a profile project only if each profile repeated it. Reported from an organisation's repository.
