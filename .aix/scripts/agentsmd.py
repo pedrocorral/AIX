@@ -103,10 +103,19 @@ def render_instructions(project: Path, profile):
     section = (INS_HEADER + "\nRead these before working on matching files:\n" + "\n".join(lines) + "\n\n") if lines else ""
     _write_section(project, ("AGENTS.md", "GEMINI.md"), INS_HEADER, section)
     _write_section(project, ("AGENTS.md",), "## Cycle", policy.cycle_section(project))
-    org = (profile or {}).get("router") or _org_fragment(project)
-    _write_section(project, ("AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md"), "## Organisation", ("## Organisation\n" + org.strip() + "\n\n") if org else "")
+    org = organisation_text(_org_fragment(project), (profile or {}).get("router") or "")
+    _write_section(project, ("AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md"), "## Organisation", ("## Organisation\n" + org + "\n\n") if org else "")
     if lines:
         print(f"  rendered {len(lines)} scoped instruction(s) -> {', '.join(_rendered_where(chosen))}")
+
+
+def organisation_text(fragment: str, router: str) -> str:
+    """The text for every project, then the profile's own lines: a profile adds to the organisation's text, it never
+    takes it away. A line the profile repeats word for word is written once."""
+    lines = fragment.strip().splitlines()
+    said = {line.strip() for line in lines if line.strip()}
+    lines += [line for line in router.strip().splitlines() if line.strip() not in said]
+    return "\n".join(lines).strip()
 
 
 def _org_fragment(project: Path) -> str:

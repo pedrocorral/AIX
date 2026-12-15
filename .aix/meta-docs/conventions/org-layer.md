@@ -50,8 +50,8 @@ layer file that overrides nothing, as an error when it is one edit away from a k
 | Remove a kit skill for everyone | `.aix/org/skills/<category>/<name>/DISABLED` | empty file |
 | Change a block of AGENTS.md | `.aix/org/instructions/<file>.md` with `id: aix/agents/<block>`, `block: true`, `section:`, `order:` | the kit's blocks are `.aix/instructions/agents/*.md`; same id replaces, new id adds a section |
 | Add a standard that applies to some files | `.aix/org/instructions/<file>.md` with `id: org/<name>`, `description:`, `applyTo: "glob,glob"` (or `always: true`) | rendered per agent runtime; the description is what makes the agent open it |
-| Add text every project's AGENTS.md carries | `.aix/org/AGENTS.md` | a fragment, merged into the managed section |
-| Save a set of choices (instructions on, skill implementations) | `.aix/org/profiles/<name>.yaml` | `description:`, `router:`, `instructions: [ids]`, `skills: {class: "@org/id"}`; a project picks it with `aix profile use <name>` |
+| Add text every project's AGENTS.md carries | `.aix/org/AGENTS.md` | a fragment, written first in the `## Organisation` section; a profile's `router:` lines come after it and never replace it |
+| Save a set of choices (instructions on, skill implementations) | `.aix/org/profiles/<name>.yaml` | `description:`, `router:` (only the lines particular to the profile), `instructions: [ids]`, `skills: {class: "@org/id"}`; a project picks it with `aix profile use <name>` |
 | Define or replace a development cycle | `.aix/org/policies/<name>.yaml` | `description:`, `order: [steps]`, `required:`, `advised:`; steps are the kit's (`aix help policy`) |
 | Make a policy the default for every project | `.aix/org/defaults.yaml` | `policy: <name>` |
 | Change a help page (`aix help X`) | `.aix/org/meta-docs/help/<X>.md` | whole page; the layer's copy wins |

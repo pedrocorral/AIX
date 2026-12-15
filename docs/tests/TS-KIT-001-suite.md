@@ -12,7 +12,7 @@ its own HOME, no prompts, the real launcher as a subprocess. Details: `tests/REA
 | `test_kit.py` | the checkout installs, doctor and validate pass, the scripts pass the graph gate, selftests, the hand-off never repeats |
 | `test_install.py` | exactly the payload arrives, manifest, links and pointers, idempotence, `--copy`, collisions, a copied skill folder refreshed in place, the unattended line, no install onto itself, links tried under a side name, a refused link straight to a copy |
 | `test_upgrade.py` | upgrade from the previous release keeps the project's choices, adds files, flags local edits, applies without a confirmation |
-| `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; a Windows path as a source |
+| `test_layers.py` | `org/` and `custom/`: fork install, fork edit reaching a project, `--from`, `--from-org`, `--from-custom`; the `## Organisation` section holds the organisation's text and then the profile's lines, from the first install, in AGENTS.md, GEMINI.md and the Copilot pointer; a Windows path as a source |
 | `test_lessons.py` | the lessons: created empty and linked, never in the kit checkout, index and check (stale, fields, cap), `custom/` merged and `org/` overridden on upgrade, `--override-custom`, `--merge-org` |
 | `test_instructions.py` | enable/disable, rendered files, AGENTS.md blocks, profiles, `aix rules` |
 | `test_skills.py` | list, info, `use`/`default`, disable/enable, registry listing; every command on one skill names `aix skills add` for a registry skill not added yet; a downloaded skill keeps the executable bit of its files and nothing else of their mode |

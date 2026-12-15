@@ -47,6 +47,49 @@ class ForkWithOrgAndCustom(unittest.TestCase):
         assert_healthy(self, self.project, self.home)
 
 
+class OrganisationTextAndProfile(unittest.TestCase):
+    """The `## Organisation` section holds the organisation's text for every project, then the lines of the project's
+    profile. Reported: with a profile chosen, only the profile's lines were written and the organisation's were lost."""
+    FILES = ("AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md")
+    EVERY, WEB = "Every ACME repository follows `acme/engineering`", "Backend changes follow `acme/backend-django`"
+
+    def setUp(self):
+        self.home = temp_home(self)
+        self.project = self.home / "app"
+        install(self.home, self.project, kit=make_fork(self.home, org=ACME))
+
+    def section(self, name: str) -> str:
+        text = (self.project / name).read_text(encoding="utf-8")
+        self.assertIn("## Organisation\n", text, name)
+        return text.split("## Organisation\n", 1)[1].split("\n## ", 1)[0]
+
+    def test_a_profile_adds_its_lines_to_the_organisation_text(self):
+        for name in self.FILES:
+            self.assertIn(self.EVERY, self.section(name), name)
+            self.assertNotIn(self.WEB, self.section(name), name)
+        project_cmd(self.project, self.home, "profile", "use", "web-app")
+        for name in self.FILES:
+            section = self.section(name)
+            self.assertIn(self.EVERY, section, f"{name}: the profile took the organisation's text away")
+            self.assertIn(self.WEB, section, name)
+            self.assertLess(section.index(self.EVERY), section.index(self.WEB), f"{name}: the organisation's text comes first")
+        project_cmd(self.project, self.home, "profile", "off")
+        for name in self.FILES:
+            self.assertIn(self.EVERY, self.section(name), name)
+            self.assertNotIn(self.WEB, self.section(name), name)
+        assert_healthy(self, self.project, self.home)
+
+    def test_a_line_the_profile_repeats_is_written_once(self):
+        import sys
+        sys.path.insert(0, str(KIT / ".aix" / "scripts"))
+        import agentsmd
+        text = agentsmd.organisation_text("Follow `acme/engineering`.\n", "Follow `acme/engineering`.\nPipelines follow `acme/dagster`.\n")
+        self.assertEqual(text, "Follow `acme/engineering`.\nPipelines follow `acme/dagster`.")
+        self.assertEqual(agentsmd.organisation_text("", "Only the profile.\n"), "Only the profile.")
+        self.assertEqual(agentsmd.organisation_text("Only the organisation.\n", ""), "Only the organisation.")
+        self.assertEqual(agentsmd.organisation_text("", ""), "")
+
+
 class BareLayerSources(unittest.TestCase):
     def setUp(self):
         self.home = temp_home(self)

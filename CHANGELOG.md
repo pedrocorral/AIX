@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.23.39 — 2026-12-15
+
+- A project with a profile lost the organisation's text. The `## Organisation` section of `AGENTS.md`, `GEMINI.md` and `.github/copilot-instructions.md` was the profile's `router:` text when the profile had one, and the organisation's text (`.aix/org/AGENTS.md`) only when it had none: one or the other, never both. A rule meant for every project reached a profile project only if each profile repeated it. Reported from an organisation's repository.
+- The fix: the section is the organisation's text, then the profile's lines. A profile adds, it never takes away. A line the profile repeats word for word is written once, so a profile written for the old behaviour shows no doubled line; a rule it repeats in other words shows twice until the profile is trimmed.
+- For an organisation: keep in `.aix/org/AGENTS.md` what every project follows, and in each profile's `router:` only what is particular to it. The example organisation is written that way now: the two profiles of `examples/acme` no longer repeat the three rules of `examples/acme/AGENTS.md`.
+- Found while testing it: after the first `aix install` of a project, `GEMINI.md` and `.github/copilot-instructions.md` had none of the managed sections (Organisation, Scoped instructions); the second install added them, so a clean install was followed by an install that changed two files. The sections were written before those two files were created. They are created first now.
+- Help and conventions say it (`aix help profile`, the CLI conventions, the organisation layer, the guide).
+- Tests: `tests/test_layers.py` installs a project from a fork with the example organisation: the three files carry the organisation's text after the first install, the organisation's text and then the profile's lines after `aix profile use web-app`, the organisation's text alone after `aix profile off`; a repeated line is written once. The first fails with 2.23.38's code.
+
 ## 2.23.38 — 2026-12-15
 
 - Registry: `impeccable` (pbakaus/impeccable, Apache-2.0), a skill for the design quality of a frontend: 24 commands (`critique`, `audit`, `polish`, `bolder`, `harden`...) and a detector of fixed rules for the usual faults of AI-made interfaces. `aix skills add impeccable`. The kit has `implement-ui` and `testing-validate-ui` and nothing on design quality, so it keeps its own name (no class). A specific skill: on demand, never always-on by default.

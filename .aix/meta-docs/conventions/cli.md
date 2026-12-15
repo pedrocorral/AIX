@@ -110,7 +110,7 @@ alternatives with the `use:` line to switch. A class that exists only in a layer
 are git-ignored. **Profiles** (`profiles/<name>.yaml`: router, instructions, skills) are saved sets of these
 choices: `aix profile use NAME`. A single instruction is switched with `aix instructions enable|disable ID` (state in
 `.aix/config.yaml` `instructions:` and `disabled_instructions:`); an explicit enable or disable wins over the profile. `aix rules` is an alias of `aix instructions`: Copilot and the
-AGENTS.md spec say instructions, Cursor, Claude Code and Windsurf say rules; the files are the same thing. The organisation router (a profile's `router:` or `custom/AGENTS.md`) becomes the
+AGENTS.md spec say instructions, Cursor, Claude Code and Windsurf say rules; the files are the same thing. The organisation's text (`.aix/org/AGENTS.md`, or the project's `.aix/custom/AGENTS.md`) and then the lines of the profile's `router:` become the
 `## Organisation` section of AGENTS.md, GEMINI.md and the Copilot pointer. See `aix help profile`.
 
 ## Instruction blocks (AGENTS.md is assembled)

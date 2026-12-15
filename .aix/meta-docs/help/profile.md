@@ -4,7 +4,9 @@ A PROFILE is a saved set of customisation choices, shipped by a layer as profile
 `.aix/org/`, or this project's `.aix/custom/`). Choosing one records `profile: NAME` in .aix/config.yaml and re-runs
 the install. Keys, all optional:
   description: one line
-  router: |               text placed as the "## Organisation" section of AGENTS.md, GEMINI.md and the Copilot pointer
+  router: |               lines added to the "## Organisation" section of AGENTS.md, GEMINI.md and the Copilot pointer,
+                          after the organisation's text for every project (.aix/org/AGENTS.md); write here only
+                          what is particular to this profile
   instructions: [ids]     which scoped instructions apply (others from custom layers are left out; kit ones stay)
   skills:                 class -> implementation id, e.g.  testing/write-unit-tests: "@acme/pytest-tests"
 An explicit `use:` entry in config.yaml still wins over the profile for that class.

@@ -65,8 +65,9 @@ def _prepare(project: Path):
 
 def _apply(project: Path, copy: bool):
     """The links, the rendered files, the pointer files and STATE.md; says what it did."""
+    _pointer_files(project)   # before the links: the managed sections are written into the files that exist
     n = _install_links(project, copy, disabled_skills(project))
-    _pointer_files(project)
+    _state_and_manifest(project)
     print(f"installed {n} skills into {project} for {', '.join(agents.selected(project))}")
 
 
@@ -121,12 +122,16 @@ def _install_links(project: Path, copy: bool, off) -> int:
 
 def _pointer_files(project: Path):
     """Pointer files for the selected agents that do not read AGENTS.md by themselves (text from templates/pointers/, a
-    layer's copy winning), STATE.md, and the kit-file manifest (projects only)."""
+    layer's copy winning)."""
     for agent, (rel, text) in POINTERS.items():
         f = project / rel
         if agent in agents.selected(project) and not f.exists():
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text(pointer_text(project, Path(rel).name, text), encoding="utf-8")
+
+
+def _state_and_manifest(project: Path):
+    """STATE.md, and the kit-file manifest (projects only), which hashes the skills index the links step writes."""
     state = project / "docs" / "road-map" / "going-on" / "STATE.md"
     if not state.exists():
         state.parent.mkdir(parents=True, exist_ok=True)

@@ -39,7 +39,7 @@ instructions: [aix/frameworks/fastapi-backend, aix/frameworks/react-frontend, ai
 skills:
   implement/endpoint: "@acme/django-endpoint"
 ```
-`router` lands in the `## Organisation` section of `AGENTS.md`; `instructions` are enabled; `skills` picks an
+`router` is added to the `## Organisation` section of `AGENTS.md`, after the organisation's own text; `instructions` are enabled; `skills` picks an
 implementation per class. The kit ships `fastapi-react` and `kedro`.
 ```
 aix profile                     list
