@@ -1,5 +1,6 @@
 """9. Third-party skills from the registry (network): add a classed skill, it becomes the class implementation; update; remove.
 Runs only with AIX_TEST_NETWORK=1 (downloads a tarball from GitHub)."""
+import os
 import unittest
 from helpers import assert_healthy, config, has_network, install, project_cmd, temp_home
 
@@ -41,6 +42,18 @@ class RegistryDownloads(unittest.TestCase):
         self.assertTrue((self.project / ".claude" / "skills" / "caveman").exists())
         project_cmd(self.project, self.home, "skills", "remove", "caveman")
         assert_healthy(self, self.project, self.home)
+
+    def test_a_skill_with_a_launcher_can_run_it(self):
+        """impeccable: a large skill with a launcher its repository stores executable. It passes the scan without --force,
+        is on demand (a specific skill), and the launcher is executable in the project and through a runtime's link."""
+        project_cmd(self.project, self.home, "skills", "add", "impeccable")
+        self.assertIn("state:       on-demand", project_cmd(self.project, self.home, "skills", "info", "impeccable").stdout)
+        if os.name != "nt":   # Windows files have no executable bit
+            for folder in (".aix/skills/extern", ".claude/skills"):
+                self.assertTrue(os.access(self.project / folder / "impeccable" / "scripts" / "impeccable", os.X_OK), folder)
+        assert_healthy(self, self.project, self.home)
+        project_cmd(self.project, self.home, "skills", "remove", "impeccable")
+        self.assertFalse((self.project / ".claude" / "skills" / "impeccable").exists())
 
 
 if __name__ == "__main__":

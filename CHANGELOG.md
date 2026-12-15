@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.23.38 — 2026-12-15
+
+- Registry: `impeccable` (pbakaus/impeccable, Apache-2.0), a skill for the design quality of a frontend: 24 commands (`critique`, `audit`, `polish`, `bolder`, `harden`...) and a detector of fixed rules for the usual faults of AI-made interfaces. `aix skills add impeccable`. The kit has `implement-ui` and `testing-validate-ui` and nothing on design quality, so it keeps its own name (no class). A specific skill: on demand, never always-on by default.
+- The entry states what a project should know before adding it. No controlled benchmark, wide adoption. Its launcher downloads a native engine once into `~/.impeccable/bin`, checked against checksums in the skill; `aix skills add` scans the skill's files, not that program. It fetches design directions from impeccable.style, checks for updates daily and asks once about anonymous telemetry; `IMPECCABLE_OFFLINE=1` stops every fetch. It writes `PRODUCT.md`, `DESIGN.md` and `.impeccable/` in the project; `docs/requirements` stays the ground truth. The copy is the one its repository builds for Claude Code, so its fallback paths name `.claude/skills/impeccable`.
+- Run in a temporary project (2026-12-15, impeccable 4.13.16): the download is a 31 MB archive, 63 files (2.2 MB) are kept, the scan passes without `--force`, the skill is linked into the five runtime folders, its launcher is executable (the 2.23.37 fix; before it the launcher could not be run), `update` and `remove` work, `aix doctor` is clean after each. The engine itself was not run.
+- Tests: `tests/test_registry.py` (network) adds it, checks it is on demand and that the launcher can be run in the project and through a runtime's link, and removes it.
+- The README and the CLI conventions (`.aix/meta-docs/conventions/cli.md`) name it among the registry's skills.
+
 ## 2.23.37 — 2026-12-14
 
 - A third-party skill added from the registry (`aix skills add NAME`, `aix skills enable NAME`, `aix skills update NAME`) lost the executable bit of its files: a script the skill's repository stores as executable could not be run in the project. Reported by users. Git stores the bit and so does the archive GitHub serves; `aix` wrote each file's bytes and never looked at its mode.

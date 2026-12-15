@@ -173,7 +173,7 @@ kit's: it downloads the folder into `.aix/skills/extern/grill-me/`, rewrites the
 see one folder, `coach-grill-me`, whose content is now upstream's. `aix skills info coach-grill-me` lists the kit's
 version as the alternative; `aix skills use coach-grill-me default` goes back to it without deleting the download;
 `aix skills remove grill-me` deletes the download and the selection; `aix skills update` re-fetches and re-applies
-the rewrite. Entries without `class` (caveman, ponytail, karpathy-guidelines) are things the kit has no class for and
+the rewrite. Entries without `class` (caveman, ponytail, karpathy-guidelines, impeccable) are things the kit has no class for and
 keep their bare name. The class in an entry is the registry author's mapping, the same judgement an organisation makes
 when it declares `class:` in its own skills; correct it in the entry if it is wrong.
 

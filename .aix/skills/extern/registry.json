@@ -65,6 +65,16 @@
     "also": [],
     "group": "specific"
   },
+  "impeccable": {
+    "repo": "pbakaus/impeccable",
+    "path": ".claude/skills/impeccable",
+    "kind": "method",
+    "license": "Apache-2.0",
+    "description": "Design quality for a frontend: one skill with 24 commands (critique, audit, polish, bolder, quieter, harden, typeset, layout...) and a detector of fixed rules for the usual faults of AI-made interfaces.",
+    "evidence": "No controlled benchmark: before/after pictures by the author. Wide adoption (~127k stars, ~7.7k forks, Dec 2026); started from Anthropic's frontend-design skill. Caveats: its launcher downloads a native engine once into ~/.impeccable/bin (checked against checksums in the skill; `aix skills add` scans the skill's files, not that program); it fetches design directions from impeccable.style, checks for updates daily and asks once about anonymous telemetry (IMPECCABLE_OFFLINE=1 stops every fetch); it writes PRODUCT.md, DESIGN.md and .impeccable/ in the project, beside docs/requirements, which stays the ground truth; ~2.2 MB; the copy is the one built for Claude Code, so its fallback paths name .claude/skills/impeccable.",
+    "also": [],
+    "group": "specific"
+  },
   "ask-matt": {
     "repo": "mattpocock/skills",
     "path": "skills/engineering/ask-matt",
